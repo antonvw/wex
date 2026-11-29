@@ -33,9 +33,9 @@ set(Boost_USE_STATIC_RUNTIME OFF)
 # wx version used
 # should match the wxWidgets module branch checkout or clone
 if(MSVC)
-  set(wx_BASE_LIB 33)
+  set(wx_BASE_LIB 34)
 else()
-  set(wx_BASE_LIB 3.3)
+  set(wx_BASE_LIB 3.4)
 endif()
 
 set(CMAKE_CXX_STANDARD 26)

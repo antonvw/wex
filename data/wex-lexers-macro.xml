@@ -3,7 +3,7 @@
 <!--
 Name:      wex-lexers-macro.xml
 Purpose:   Lexers configuration for wex.
-           See lexilla 5.5.4 (https://www.scintilla.org/LexillaHistory.html)
+           See lexilla 5.5.5 (https://www.scintilla.org/LexillaHistory.html)
 Author:    Anton van Wezenbeek
 Copyright: (c) 2009-2026, Anton van Wezenbeek
 -->
@@ -1604,6 +1604,9 @@ Copyright: (c) 2009-2026, Anton van Wezenbeek
       <def no ="code"/>
       <def no ="code2"/>
       <def no ="codebk"/>
+      <def no ="front_max"/>
+      <def no ="front"/>
+      <def no ="front_key"/>
     </def>
 
     <def name = "matlab">
