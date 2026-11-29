@@ -8,6 +8,7 @@ endif()
 add_definitions(-D SCI_NAMESPACE)
 
 set(wxBUILD_CXX_STANDARD 20 CACHE INTERNAL "WX_CXX_STANDARD")
+set(wxSOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
 include_directories("../include")
 
