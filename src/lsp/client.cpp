@@ -41,7 +41,10 @@ find_lsp_executable(const lexer& l)
   return std::unexpected{"empty lsp exe"};
 }
 
-boost::json::object make_object(const wex::path& path, const position_item& p)
+boost::json::object make_object(
+  const wex::path&     path,
+  const position_item& p,
+  bool                 include_declaration = false)
 {
   boost::json::object params, text_doc, pos(p.json_object());
 
@@ -49,6 +52,12 @@ boost::json::object make_object(const wex::path& path, const position_item& p)
 
   params["position"]     = pos;
   params["textDocument"] = text_doc;
+
+  if (include_declaration && config(_("lsp.Find includes declaration")).get(true))
+  {
+    const auto context = boost::json::parse("{\"includeDeclaration\": true}");
+    params["context"]   = context;
+  }
 
   return params;
 }
@@ -291,6 +300,12 @@ const std::string& client::extensions() const
   return m_lexer.extensions();
 }
 
+bool client::find_references(const wex::path& path, const position_item& pos)
+{
+  return m_capabilities.support(capabilities::CAP_FIND_REFERENCES) &&
+         location(path, pos, ID_LSP_FIND_REFERENCES, "textDocument/references");
+}
+
 bool client::hover(const wex::path& path, const position_item& pos)
 {
   // LSP Methods Implementation
@@ -414,8 +429,12 @@ bool client::location(
   int                  id,
   const std::string&   method)
 {
-  return write(
-    m_rpc.encode_request(method, make_object(path, pos)),
+  return write(m_rpc.encode_request(
+    method,
+    make_object(
+      path,
+      pos,
+      id == ID_LSP_FIND_REFERENCES)),
     [=, this](const json_rpc_message& msg)
     {
       auto* locations = new location_item_t;

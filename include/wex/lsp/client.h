@@ -94,6 +94,10 @@ public:
   /// Returns extensions.
   const std::string& extensions() const;
 
+  /// Requests find references information.
+  /// Returns true if successful.
+  bool find_references(const wex::path& path, const position_item& pos);
+
   /// Returns server capabilities.
   const capabilities& get_capabilities() const { return m_capabilities; }
 

@@ -70,6 +70,8 @@ void wex::frame::bind_lsp()
 
      {LSP_HANDLE(location_item_t, set_lsp_location), ID_LSP_DEFINITION},
 
+     {LSP_HANDLE(location_item_t, set_lsp_location), ID_LSP_FIND_REFERENCES},
+
      {[=, this](const wxCommandEvent& event)
       {
         auto* item = static_cast<diagnostics_t*>(event.GetClientData());

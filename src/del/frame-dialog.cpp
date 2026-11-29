@@ -53,7 +53,9 @@ int wex::del::frame::lsp_config_dialog(const data::window& par)
   }
 
   item_dialog dlg(
-    std::vector<item>{{choices}},
+    std::vector<item>{
+      {choices},
+      {_("lsp.Find includes declaration"), item::CHECKBOX}},
     data::window(par).title(_("Set LSP Server").ToStdString()));
   wxPersistentRegisterAndRestore(&dlg, dlg.GetTitle());
 
