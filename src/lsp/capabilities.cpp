@@ -51,6 +51,7 @@ std::vector<std::string> capabilities::m_support_info =
   {"completion",
    "declaration",
    "definition",
+   "references",
    "formatting",
    "hover",
    "implementation",
@@ -264,6 +265,11 @@ bool capabilities::set(const boost::json::object& obj)
   if (obj.contains("implementationProvider"))
   {
     m_support.set(CAP_IMPLEMENTATION);
+  }
+
+  if (obj.contains("referencesProvider"))
+  {
+    m_support.set(CAP_FIND_REFERENCES);
   }
 
   if (auto it = obj.if_contains("signatureHelpProvider"); it && it->is_object())

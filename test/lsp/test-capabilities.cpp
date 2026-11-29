@@ -16,6 +16,7 @@ TEST_CASE("wex::lsp::capabilities")
   SECTION("constructor")
   {
     REQUIRE(!cap.support(wex::lsp::capabilities::CAP_COMPLETION));
+    REQUIRE(!cap.support(wex::lsp::capabilities::CAP_FIND_REFERENCES));
     REQUIRE(cap.trigger_completion_characters().empty());
     REQUIRE(cap.trigger_signature_help_characters().empty());
     REQUIRE(cap.trigger_character().empty());
@@ -74,6 +75,7 @@ TEST_CASE("wex::lsp::capabilities")
     REQUIRE(cap.support(wex::lsp::capabilities::CAP_COMPLETION));
     REQUIRE(cap.support(wex::lsp::capabilities::CAP_DECLARATION));
     REQUIRE(cap.support(wex::lsp::capabilities::CAP_DEFINITION));
+    REQUIRE(cap.support(wex::lsp::capabilities::CAP_FIND_REFERENCES));
     REQUIRE(cap.support(wex::lsp::capabilities::CAP_FORMATTING));
     REQUIRE(cap.support(wex::lsp::capabilities::CAP_HOVER));
     REQUIRE(cap.support(wex::lsp::capabilities::CAP_IMPLEMENTATION));
