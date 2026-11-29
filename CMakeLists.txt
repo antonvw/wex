@@ -8,6 +8,7 @@ endif()
 project(wex)
 
 if(wexBUILD_SHARED)
+  set(wxBUILD_ELF_SYMVER OFF)
   set(BUILD_SHARED_LIBS ON)
   add_definitions(-DBOOST_LOG_DYN_LINK)
 
