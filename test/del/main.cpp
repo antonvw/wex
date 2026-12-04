@@ -53,6 +53,8 @@ public:
       return false;
     }
 
+    wex::config("clangd").set(true);
+
     m_frame = new test::frame();
     m_frame->more_coverage();
 

@@ -108,28 +108,25 @@ bool lsp_clients_trigger(
       assert(0);
   }
 
-  for (const auto& trigger : triggers)
-  {
-    if (chars == trigger)
+  return std::ranges::any_of(
+    triggers,
+    [chars](const auto& p)
     {
-      return true;
-    }
-  }
-
-  return false;
+      return chars == p;
+    });
 }
 
 // Returns true if there is a server for this language and it is enabled.
 bool lsp_server_enabled(lsp::client* client)
 {
-  for (const auto& [key, value] : lexers::get()->get_lsp_servers())
+  if (
+    const auto& it =
+      lexers::get()->get_lsp_servers().right.find(client->language_id());
+    it != lexers::get()->get_lsp_servers().right.end())
   {
-    if (value == client->language_id())
+    if (config(it->second).get(false))
     {
-      if (config(key).get(false))
-      {
-        return true;
-      }
+      return true;
     }
   }
 
@@ -502,7 +499,7 @@ wex::lsp::client* wex::del::frame::lsp_clients_find(const path& p)
 
 void wex::del::frame::lsp_clients_setup()
 {
-  for (const auto& server : lexers::get()->get_lsp_servers())
+  for (const auto& server : lexers::get()->get_lsp_servers().left)
   {
     if (config(server.first).get(false))
     {
