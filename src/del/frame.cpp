@@ -108,12 +108,7 @@ bool lsp_clients_trigger(
   int                capability,
   const std::string& chars)
 {
-  if (client == nullptr)
-  {
-    return false;
-  }
-
-  return std::ranges::any_of(
+  return client != nullptr && std::ranges::any_of(
     get_triggers(client, capability),
     [chars](const auto& p)
     {
