@@ -261,14 +261,17 @@ void set_lsp_signature_help(factory::stc* stc, const signature_help_item* item)
 {
   if (!item->is_error && !item->signatures.empty())
   {
-    const auto  sig   = item->active_signature;
-    const auto  par   = item->active_parameter;
-    const auto& label = item->signatures[sig].label.substr(
-      item->signatures[sig].parameters[par].label_start,
-      item->signatures[sig].parameters[par].label_end -
-        item->signatures[sig].parameters[par].label_start);
+    const auto sig = item->active_signature;
+    const auto par = item->active_parameter;
 
-    stc->CallTipShow(stc->GetCurrentPos(), label);
+    if (const auto& sp(item->signatures[sig].parameters); !sp.empty())
+    {
+      const auto& label = item->signatures[sig].label.substr(
+        sp[par].label_start,
+        sp[par].label_end - sp[par].label_start);
+
+      stc->CallTipShow(stc->GetCurrentPos(), label);
+    }
   }
 
   delete item;

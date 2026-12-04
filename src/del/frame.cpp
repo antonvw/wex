@@ -77,21 +77,8 @@ const std::string get_some_text(const std::vector<std::string>& text)
   return ss.str();
 }
 
-bool is_ex(ex_commandline* cl)
+std::vector<std::string> get_triggers(lsp::client* client, int capability)
 {
-  return cl->stc() != nullptr && !cl->stc()->is_visual();
-}
-
-bool lsp_clients_trigger(
-  lsp::client*       client,
-  int                capability,
-  const std::string& chars)
-{
-  if (client == nullptr)
-  {
-    return false;
-  }
-
   std::vector<std::string> triggers;
 
   switch (capability)
@@ -108,8 +95,26 @@ bool lsp_clients_trigger(
       assert(0);
   }
 
+  return triggers;
+}
+
+bool is_ex(ex_commandline* cl)
+{
+  return cl->stc() != nullptr && !cl->stc()->is_visual();
+}
+
+bool lsp_clients_trigger(
+  lsp::client*       client,
+  int                capability,
+  const std::string& chars)
+{
+  if (client == nullptr)
+  {
+    return false;
+  }
+
   return std::ranges::any_of(
-    triggers,
+    get_triggers(client, capability),
     [chars](const auto& p)
     {
       return chars == p;
