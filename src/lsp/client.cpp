@@ -53,10 +53,11 @@ boost::json::object make_object(
   params["position"]     = pos;
   params["textDocument"] = text_doc;
 
-  if (include_declaration && config(_("lsp.Find includes declaration")).get(true))
+  if (
+    include_declaration && config(_("lsp.Find includes declaration")).get(true))
   {
     const auto context = boost::json::parse("{\"includeDeclaration\": true}");
-    params["context"]   = context;
+    params["context"]  = context;
   }
 
   return params;
@@ -429,12 +430,10 @@ bool client::location(
   int                  id,
   const std::string&   method)
 {
-  return write(m_rpc.encode_request(
-    method,
-    make_object(
-      path,
-      pos,
-      id == ID_LSP_FIND_REFERENCES)),
+  return write(
+    m_rpc.encode_request(
+      method,
+      make_object(path, pos, id == ID_LSP_FIND_REFERENCES)),
     [=, this](const json_rpc_message& msg)
     {
       auto* locations = new location_item_t;
@@ -520,7 +519,7 @@ bool client::signature_help(const wex::path& path, const position_item& pos)
 {
   // LSP Methods Implementation
   // send textDocument/signatureHelp request
-  const auto obj(make_object(path, pos));
+  const auto& obj(make_object(path, pos));
 
   return m_capabilities.support(capabilities::CAP_SIGNATURE_HELP) &&
          write(

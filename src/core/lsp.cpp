@@ -53,7 +53,7 @@ code_action_item::code_action_item(const json_rpc_message& msg)
   for (const auto& item : msg.result_array)
   {
     // kind and command not yet used
-    const auto title = json_to_string(item, "title");
+    const auto& title(json_to_string(item, "title"));
 
     for (const auto& sub : item.at("arguments").as_array())
     {
@@ -114,9 +114,9 @@ code_action_edit_item::code_action_edit_item(const boost::json::object& obj)
       const auto&                               edits = edits_value.as_array();
       std::vector<code_action_edit_change_item> ones;
 
-      for (const boost::json::value& edit_value : edits)
+      for (const auto& edit_value : edits)
       {
-        const boost::json::object& edit = edit_value.as_object();
+        const auto& edit = edit_value.as_object();
         ones.emplace_back(edit);
       }
 
@@ -201,8 +201,8 @@ hover_item::hover_item(const position_item& p, std::string c)
 
 hover_item::hover_item(const boost::json::object& obj)
 {
-  const auto con(obj.at("contents"));
-  const auto val(con.at("value").as_string());
+  const auto& con(obj.at("contents"));
+  const auto& val(con.at("value").as_string());
 
   contents = boost::json::serialize(val);
   kind     = json_to_string(con, "kind");
@@ -331,7 +331,7 @@ bool range_item::set(const boost::json::object& obj)
     return false;
   }
 
-  const auto ro = obj.at("range");
+  const auto& ro = obj.at("range");
 
   start = position_item(ro.at("start").as_object());
   end   = position_item(ro.at("end").as_object());
@@ -389,10 +389,12 @@ signature_help_item::signature_help_item(const boost::json::object& obj)
         << " in: " << boost::json::serialize(obj);
       is_error = true;
     }
-    else if (active_parameter >= signatures[active_signature].parameters.size())
+    else if (
+      const auto& as(signatures[active_signature]);
+      active_parameter >= as.parameters.size() && !as.parameters.empty())
     {
       log("lsp signature-help parameter too large")
-        << active_parameter << signatures[active_signature].parameters.size()
+        << active_parameter << as.parameters.size()
         << " in: " << boost::json::serialize(obj);
       is_error = true;
     }

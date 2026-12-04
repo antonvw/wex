@@ -102,13 +102,14 @@ void set_lsp_completions(
 void set_lsp_diagnostics(syntax::stc* stc, const diagnostics_t* diagnostics)
 {
   stc->AnnotationSetVisible(wxSTC_ANNOTATION_HIDDEN);
+  stc->SetIndicatorCurrent(indicator::IND_ERROR);
   stc->IndicatorClearRange(0, stc->GetTextLength());
   stc->AnnotationClearAll();
 
   for (const auto& diag : *diagnostics)
   {
     stc->set_indicator(
-      indicator(wex::indicator::IND_ERROR),
+      indicator(indicator::IND_ERROR),
       stc->PositionFromLine(diag.range.start.line),
       stc->GetLineEndPosition(diag.range.end.line));
 
@@ -129,7 +130,7 @@ void set_lsp_hover(wex::frame* frame, syntax::stc* stc, const hover_t* hover)
     return;
   }
 
-  std::string text(hover->contents.substr(1, hover->contents.size() - 2));
+  auto text(hover->contents.substr(1, hover->contents.size() - 2));
   boost::algorithm::replace_all(text, "\\n", "\n");
   frame->calltip_show(
     stc->get_word_at_pos(hover->pos.to_pos(stc)) + " Information",
@@ -176,7 +177,7 @@ void set_lsp_location(wex::frame* frame, const location_item_t* locations)
     control.col(loc.range.start.character + 1);
     control.end_line(loc.range.end.line + 1);
     control.end_col(loc.range.end.character + 1);
-    data::stc data(control);
+    const data::stc data(control);
 
     frame->open_file(make_path_skip_uri(loc.uri), data);
   }
@@ -260,9 +261,9 @@ void set_lsp_signature_help(factory::stc* stc, const signature_help_item* item)
 {
   if (!item->is_error && !item->signatures.empty())
   {
-    const auto        sig   = item->active_signature;
-    const auto        par   = item->active_parameter;
-    const std::string label = item->signatures[sig].label.substr(
+    const auto  sig   = item->active_signature;
+    const auto  par   = item->active_parameter;
+    const auto& label = item->signatures[sig].label.substr(
       item->signatures[sig].parameters[par].label_start,
       item->signatures[sig].parameters[par].label_end -
         item->signatures[sig].parameters[par].label_start);
