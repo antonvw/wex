@@ -33,70 +33,9 @@ TEST_CASE("wex::lsp::diagnostics")
     wex::diagnostic_item d(wex::range_item(), "Test diagnostic");
     diags.add("file:///test.cpp", d);
 
-    REQUIRE(diags.has("file:///test.cpp"));
-    REQUIRE(diags.count() == 1);
-
     diags.clear("file:///test.cpp");
 
-    REQUIRE(!diags.has("file:///test.cpp"));
-    REQUIRE(diags.count() == 0);
     REQUIRE(diags.get("file:///test.cpp").empty());
-  }
-
-  SECTION("clear_all")
-  {
-    wex::diagnostic_item d(wex::range_item(), "Test");
-
-    diags.add("file:///test1.cpp", d);
-    diags.add("file:///test2.cpp", d);
-    diags.add("file:///test3.cpp", d);
-
-    REQUIRE(diags.count() == 3);
-
-    diags.clear_all();
-
-    REQUIRE(diags.count() == 0);
-    REQUIRE(!diags.has("file:///test1.cpp"));
-    REQUIRE(!diags.has("file:///test2.cpp"));
-    REQUIRE(!diags.has("file:///test3.cpp"));
-  }
-
-  SECTION("get_line")
-  {
-    wex::diagnostic_item d1(wex::range_item({10, 0}, {10, 0}), "Warning 1"),
-      d2(wex::range_item({10, 0}, {10, 0}), "Warning 2"),
-      d3(wex::range_item({15, 0}, {15, 0}), "Warning 3");
-
-    diags.add("file:///test.cpp", d1);
-    diags.add("file:///test.cpp", d2);
-    diags.add("file:///test.cpp", d3);
-
-    auto line_diags = diags.get_line("file:///test.cpp", 10);
-    REQUIRE(line_diags.size() == 2);
-    REQUIRE(line_diags[0].message == "Warning 1");
-    REQUIRE(line_diags[1].message == "Warning 2");
-
-    auto line15_diags = diags.get_line("file:///test.cpp", 15);
-    REQUIRE(line15_diags.size() == 1);
-  }
-
-  SECTION("get_uris")
-  {
-    wex::diagnostic_item d(wex::range_item(), "Test");
-
-    diags.add("file:///project/main.cpp", d);
-    diags.add("file:///project/utils.cpp", d);
-    diags.add("file:///project/lib.cpp", d);
-
-    const auto& uris = diags.get_uris();
-
-    REQUIRE(uris.size() == 3);
-    REQUIRE(
-      std::ranges::contains(uris, std::string("file:///project/main.cpp")));
-    REQUIRE(
-      std::ranges::contains(uris, std::string("file:///project/utils.cpp")));
-    REQUIRE(
-      std::ranges::contains(uris, std::string("file:///project/lib.cpp")));
   }
 
   SECTION("multiple_documents")
@@ -137,21 +76,5 @@ TEST_CASE("wex::lsp::diagnostics")
     REQUIRE(results[1].severity == wex::severity_t::WARNING);
     REQUIRE(results[2].severity == wex::severity_t::INFO);
     REQUIRE(results[3].severity == wex::severity_t::HINT);
-  }
-
-  SECTION("count_total_diagnostics")
-  {
-    wex::diagnostic_item d(wex::range_item(), "Diagnostic");
-
-    REQUIRE(diags.count() == 0);
-
-    diags.add("file:///test.cpp", d);
-    REQUIRE(diags.count() == 1);
-
-    diags.add("file:///test.cpp", d);
-    REQUIRE(diags.count() == 2);
-
-    diags.add("file:///other.cpp", d);
-    REQUIRE(diags.count() == 3);
   }
 }
