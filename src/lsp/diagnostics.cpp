@@ -11,25 +11,22 @@ namespace wex
 {
 namespace lsp
 {
-void diagnostics::add(const std::string& uri, const diagnostic_item& diag)
-{
-  m_diagnostics[uri].push_back(diag);
-}
-
-void diagnostics::clear(const std::string& uri)
-{
-  m_diagnostics.erase(uri);
-}
-
 diagnostics_t diagnostics::get(const std::string& uri) const
 {
-  if (const auto it = m_diagnostics.find(uri); it != m_diagnostics.end())
+  if (
+    const auto it = m_uri_diagnostics.find(uri); it != m_uri_diagnostics.end())
   {
     return it->second;
   }
 
   static const std::vector<diagnostic_item> empty;
   return empty;
+}
+
+void diagnostics::set(const std::string& uri, const diagnostics_t& diag)
+{
+  m_uri_diagnostics.erase(uri);
+  m_uri_diagnostics.emplace(uri, diag);
 }
 
 } // namespace lsp

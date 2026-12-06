@@ -28,14 +28,13 @@ bool json_rpc::handle_publish_diagnostics(const json_rpc_message& msg)
   auto* payload = new diagnostics_t;
 
   const std::string uri(uri_it->value().as_string().data());
-  m_diagnostics.clear(uri);
 
   for (const auto& diag_json : diags_it->value().as_array())
   {
-    const diagnostic_item item(diag_json.as_object());
-    payload->emplace_back(item);
-    m_diagnostics.add(uri, item);
+    payload->emplace_back(diag_json.as_object());
   }
+
+  m_diagnostics.set(uri, *payload);
 
   queue_event(
     m_event_handler,

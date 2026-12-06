@@ -20,17 +20,14 @@ namespace lsp
 class diagnostics
 {
 public:
-  /// Adds a diagnostic for a document.
-  void add(const std::string& uri, const diagnostic_item& diag);
-
-  /// Clears all diagnostics for a document.
-  void clear(const std::string& uri);
-
   /// Returns all diagnostics for a specific document URI.
   diagnostics_t get(const std::string& uri) const;
 
+  /// Sets a diagnostic for a document URI.
+  void set(const std::string& uri, const diagnostics_t& diag);
+
 private:
-  std::unordered_map<std::string, diagnostics_t> m_diagnostics;
+  std::unordered_map<std::string, diagnostics_t> m_uri_diagnostics;
 };
 
 } // namespace lsp
