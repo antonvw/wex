@@ -173,10 +173,15 @@ void set_lsp_location(wex::frame* frame, const location_item_t* locations)
   for (const auto& loc : *locations)
   {
     data::control control;
-    control.line(loc.range.start.line + 1);
-    control.col(loc.range.start.character + 1);
-    control.end_line(loc.range.end.line + 1);
-    control.end_col(loc.range.end.character + 1);
+
+    if (!loc.range.empty())
+    {
+      control.line(loc.range.start.line + 1);
+      control.col(loc.range.start.character + 1);
+      control.end_line(loc.range.end.line + 1);
+      control.end_col(loc.range.end.character + 1);
+    }
+    
     const data::stc data(control);
 
     frame->open_file(make_path_skip_uri(loc.uri), data);

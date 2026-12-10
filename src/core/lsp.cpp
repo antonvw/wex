@@ -267,9 +267,25 @@ position_item::position_item(int l, int c)
 {
 }
 
+int set_char_pos(wxStyledTextCtrl* stc, int line)
+{
+  int pos;
+
+  if (const auto current(stc->GetSelectionStart()); current != -1)
+  {
+    pos = current;
+  }
+  else
+  {
+    pos = stc->GetCurrentPos();
+  }
+
+  return pos - stc->PositionFromLine(line);
+}
+
 position_item::position_item(wxStyledTextCtrl* stc)
   : line(stc->LineFromPosition(stc->GetCurrentPos()))
-  , character(stc->GetCurrentPos() - stc->PositionFromLine(line))
+  , character(set_char_pos(stc, line))
 {
 }
 
@@ -277,6 +293,11 @@ position_item::position_item(const boost::json::object& obj)
   : line(obj.at("line").as_int64())
   , character(obj.at("character").as_int64())
 {
+}
+
+bool position_item::empty() const
+{
+  return line == 0 && character == 0;
 }
 
 boost::json::object position_item::json_object() const
@@ -312,6 +333,11 @@ range_item::range_item(const position_item& strt, const position_item& nd)
 range_item::range_item(const boost::json::object& obj)
 {
   set(obj);
+}
+
+bool range_item::empty() const
+{
+  return start.empty() && end.empty();
 }
 
 boost::json::object range_item::json_object() const

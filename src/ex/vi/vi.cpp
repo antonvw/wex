@@ -6,9 +6,6 @@
 // Copyright: (c) 2009-2026 Anton van Wezenbeek
 ////////////////////////////////////////////////////////////////////////////////
 
-#ifndef __WXMSW__
-#include <X11/keysym.h>
-#endif
 #include <boost/tokenizer.hpp>
 #include <charconv>
 
@@ -17,6 +14,7 @@
 #include <wex/ex/macros.h>
 #include <wex/ex/util.h>
 #include <wex/syntax/stc.h>
+#include <wex/ui/event-key.h>
 #include <wex/ui/frame.h>
 #include <wex/vi/vi.h>
 
@@ -51,14 +49,10 @@ bool is_special_key(const wxKeyEvent& event, const vi_mode& mode)
     return true;
   }
 
-#ifndef __WXMSW__
-  if (
-    event.GetRawKeyCode() >= XK_dead_grave &&
-    event.GetRawKeyCode() <= XK_dead_currency)
+  if (event_key(event.GetRawKeyCode()).is_dead_key())
   {
     return true;
   }
-#endif
 
   return !event.HasAnyModifiers() &&
          (event.GetKeyCode() == WXK_ESCAPE ||
@@ -73,30 +67,6 @@ bool is_special_key(const wxKeyEvent& event, const vi_mode& mode)
             event.GetKeyCode() == WXK_PAGEUP ||
             event.GetKeyCode() == WXK_PAGEDOWN)));
 }
-
-#ifndef __WXMSW__
-// Without this code pressing a tilde (on gtk, osx is ok, but
-// does no harm, results in a dead tilde char, activated by
-// pressing a second tilde.
-std::string keysym_to_string(long ks)
-{
-  switch (ks)
-  {
-    case XK_dead_tilde:
-      return "~";
-    case XK_dead_grave:
-      return "`";
-    case XK_dead_acute:
-      return "'";
-    case XK_dead_diaeresis:
-      return "\"";
-    case XK_dead_circumflex:
-      return "^";
-    default:
-      return {};
-  }
-}
-#endif
 
 bool process_modifier(vi* vi, macros::key_t type, const wxKeyEvent& event)
 {
@@ -397,9 +367,7 @@ std::string wex::vi::convert_key_event(const wxKeyEvent& event) const
       cmd = "k";
       break;
     default:
-#ifndef __WXMSW__
-      cmd = keysym_to_string(event.GetRawKeyCode());
-#endif
+      cmd = event_key(event.GetRawKeyCode()).dead_key_convert();
 
       if (cmd.empty())
       {

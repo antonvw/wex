@@ -2,13 +2,14 @@
 // Name:      ex-commandline-imp-on.cpp
 // Purpose:   Implementation of wex::ex_commandline_imp class on.. methods
 // Author:    Anton van Wezenbeek
-// Copyright: (c) 2022-2025 Anton van Wezenbeek
+// Copyright: (c) 2022-2026 Anton van Wezenbeek
 ////////////////////////////////////////////////////////////////////////////////
 
 #include <wex/common/util.h>
 #include <wex/core/core.h>
 #include <wex/core/log.h>
 #include <wex/factory/stc.h>
+#include <wex/ui/event-key.h>
 #include <wex/ui/ex-commandline-input.h>
 #include <wex/ui/ex-commandline.h>
 #include <wex/ui/frame.h>
@@ -78,6 +79,15 @@ void wex::ex_commandline_imp::on_char(wxKeyEvent& event)
 
 void wex::ex_commandline_imp::on_key_down(wxKeyEvent& event)
 {
+  if (const event_key evt(event.GetRawKeyCode()); evt.is_dead_key())
+  {
+    if (const auto& cnv(evt.dead_key_convert()); !cnv.empty())
+    {
+      AppendText(cnv);
+      return;
+    }
+  }
+
   switch (event.GetKeyCode())
   {
     case WXK_TAB:
@@ -234,11 +244,12 @@ void wex::ex_commandline_imp::on_text_enter(wxEvent& event)
 
   if (text_input_mode_finish())
   {
-    if (const auto& text(
-          m_cl->stc()->vi_is_recording() ?
-            m_text_not_expanded :
-            get_text().substr(0, get_text().size() - 2));
-        text != "." && !text.empty())
+    if (
+      const auto& text(
+        m_cl->stc()->vi_is_recording() ?
+          m_text_not_expanded :
+          get_text().substr(0, get_text().size() - 2));
+      text != "." && !text.empty())
     {
       m_cl->stc()->vi_command(
         line_data().command(":" + std::string(1, m_text_input) + "|" + text));

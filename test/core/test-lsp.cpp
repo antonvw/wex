@@ -31,37 +31,6 @@ TEST_CASE("wex::lsp")
 
   auto* stc = new wxStyledTextCtrl(frame);
 
-  SECTION("position_item")
-  {
-    wex::position_item item;
-    REQUIRE(item.line == 0);
-    REQUIRE(item.character == 0);
-    REQUIRE(item.to_pos(stc) == 0);
-  }
-
-  SECTION("range_item")
-  {
-    wex::range_item item;
-    REQUIRE(item.start.line == 0);
-    REQUIRE(item.start.character == 0);
-    REQUIRE(item.end.line == 0);
-    REQUIRE(item.end.character == 0);
-
-    item.set_target(stc);
-    REQUIRE(stc->GetTargetStart() == 0);
-    REQUIRE(stc->GetTargetEnd() == 0);
-
-    const auto obj(string_to_json("{\"range\":{\
-         \"end\":{\"character\":30,\"line\":1153},\
-         \"start\":{\"character\":19,\"line\":1151}}}"));
-
-    REQUIRE(item.set(obj));
-    REQUIRE(item.start.line == 1151);
-    REQUIRE(item.start.character == 19);
-    REQUIRE(item.end.line == 1153);
-    REQUIRE(item.end.character == 30);
-  }
-
   SECTION("code_action_item")
   {
     const std::string text = R"(
@@ -123,23 +92,6 @@ TEST_CASE("wex::lsp")
 
     REQUIRE(item.pos.line == 0);
     REQUIRE(item.pos.character == 0);
-  }
-
-  SECTION("location_item")
-  {
-    const auto obj(string_to_json("{\
-       \"uri\": \"file:///project/src/utils.ts\",\
-       \"range\": {\
-         \"start\": { \"line\": 10, \"character\": 2 },\
-         \"end\": { \"line\": 11, \"character\": 5 }\
-       }}"));
-
-    wex::location_item item(obj);
-    REQUIRE(item.uri == "file:///project/src/utils.ts");
-    REQUIRE(item.range.start.line == 10);
-    REQUIRE(item.range.start.character == 2);
-    REQUIRE(item.range.end.line == 11);
-    REQUIRE(item.range.end.character == 5);
   }
 
   SECTION("diagnostic_item")
@@ -208,6 +160,71 @@ TEST_CASE("wex::lsp")
     REQUIRE(wex::json_to_string(obj, "line").empty());
     REQUIRE(wex::json_to_string(obj, "line2") == "5");
     REQUIRE(wex::json_to_string(obj, "newText") == "formatted");
+  }
+
+  SECTION("location_item")
+  {
+    const auto obj(string_to_json("{\
+       \"uri\": \"file:///project/src/utils.ts\",\
+       \"range\": {\
+         \"start\": { \"line\": 10, \"character\": 2 },\
+         \"end\": { \"line\": 11, \"character\": 5 }\
+       }}"));
+
+    wex::location_item item(obj);
+    REQUIRE(item.uri == "file:///project/src/utils.ts");
+    REQUIRE(item.range.start.line == 10);
+    REQUIRE(item.range.start.character == 2);
+    REQUIRE(item.range.end.line == 11);
+    REQUIRE(item.range.end.character == 5);
+  }
+
+  SECTION("position_item")
+  {
+    const wex::position_item item;
+    REQUIRE(item.line == 0);
+    REQUIRE(item.character == 0);
+    REQUIRE(item.to_pos(stc) == 0);
+    REQUIRE(item.empty());
+
+    stc->SetText("xx\nxx yy zz aa bb cc");
+    stc->DocumentEnd();
+    const wex::position_item item2(stc);
+    REQUIRE(item2.line == 1);
+    REQUIRE(item2.character == 17);
+    REQUIRE(!item2.empty());
+
+    stc->SetTargetRange(0, 25);
+    REQUIRE(stc->SearchInTarget("cc") == 18);
+    stc->SetSelection(stc->GetTargetStart(), stc->GetTargetEnd());
+    const wex::position_item item3(stc);
+    REQUIRE(item3.line == 1);
+    REQUIRE(item3.character == 15);
+  }
+
+  SECTION("range_item")
+  {
+    wex::range_item item;
+    REQUIRE(item.start.line == 0);
+    REQUIRE(item.start.character == 0);
+    REQUIRE(item.end.line == 0);
+    REQUIRE(item.end.character == 0);
+    REQUIRE(item.empty());
+
+    item.set_target(stc);
+    REQUIRE(stc->GetTargetStart() == 0);
+    REQUIRE(stc->GetTargetEnd() == 0);
+
+    const auto obj(string_to_json("{\"range\":{\
+         \"end\":{\"character\":30,\"line\":1153},\
+         \"start\":{\"character\":19,\"line\":1151}}}"));
+
+    REQUIRE(item.set(obj));
+    REQUIRE(item.start.line == 1151);
+    REQUIRE(item.start.character == 19);
+    REQUIRE(item.end.line == 1153);
+    REQUIRE(item.end.character == 30);
+    REQUIRE(!item.empty());
   }
 
   SECTION("shared")

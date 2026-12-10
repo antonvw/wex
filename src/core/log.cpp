@@ -47,7 +47,7 @@ std::string quote(const std::string& r, log::level_t level)
     return "";
   }
 
-  return r.contains(" ") ? "\"" : "";
+  return r.contains(' ') ? "\"" : "";
 }
 } // namespace wex
 

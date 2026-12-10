@@ -38,18 +38,6 @@ TEST_CASE("wex::lsp")
     wex::set_lsp_completions(stc, items, frame());
   }
 
-  SECTION("set_lsp_location")
-  {
-    auto* items = new wex::location_item_t;
-
-    wex::location_item item(
-      "file:///project/src/utils.ts",
-      wex::range_item(wex::position_item(10, 2), wex::position_item(11, 5)));
-    items->emplace_back(item);
-
-    wex::set_lsp_location(frame(), items);
-  }
-
   SECTION("set_lsp_diagnostics")
   {
     auto* diagnostics = new wex::diagnostics_t;
@@ -74,6 +62,18 @@ TEST_CASE("wex::lsp")
     wex::set_lsp_inactive_regions(
       frame(),
       new wex::inactive_regions_item(test_inactive_regions()));
+  }
+
+  SECTION("set_lsp_location")
+  {
+    auto* items = new wex::location_item_t;
+
+    wex::location_item item(
+      "file:///project/src/utils.ts",
+      wex::range_item(wex::position_item(10, 2), wex::position_item(11, 5)));
+    items->emplace_back(item);
+
+    wex::set_lsp_location(frame(), items);
   }
 
   SECTION("set_lsp_on_type")

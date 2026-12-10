@@ -66,6 +66,9 @@ struct position_item
   /// Constructor from a json object.
   position_item(const boost::json::object& obj);
 
+  /// Returns true if this item is empty.
+  bool empty() const;
+
   /// Returns a JSON object representation of the position_item.
   boost::json::object json_object() const;
 
@@ -89,6 +92,9 @@ struct range_item
 
   /// Constructor from a json object.
   range_item(const boost::json::object& obj);
+
+  /// Returns true if this item is empty.
+  bool empty() const;
 
   /// Returns a JSON object representation of the range_item.
   boost::json::object json_object() const;
