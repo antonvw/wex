@@ -83,7 +83,15 @@ void wex::ex_commandline_imp::on_key_down(wxKeyEvent& event)
   {
     if (const auto& cnv(evt.dead_key_convert()); !cnv.empty())
     {
-      AppendText(cnv);
+      if (!get_selected_text().empty())
+      {
+        ReplaceSelection(cnv);
+      }
+      else
+      {
+        add_text(cnv);
+      }
+
       return;
     }
   }
