@@ -29,10 +29,11 @@ enum stc
   // range
   lsp_declaration,
   lsp_definition,
-  lsp_quick_fix,
-  lsp_quick_fix_all,
+  lsp_find_references,
   lsp_implementation,
   lsp_location,
+  lsp_quick_fix,
+  lsp_quick_fix_all,
   //
   margin_text_author,
   margin_text_blame_revision,

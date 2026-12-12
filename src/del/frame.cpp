@@ -77,29 +77,62 @@ const std::string get_some_text(const std::vector<std::string>& text)
   return ss.str();
 }
 
+std::vector<std::string> get_triggers(lsp::client* client, int capability)
+{
+  std::vector<std::string> triggers;
+
+  switch (capability)
+  {
+    case lsp::capabilities::CAP_COMPLETION:
+      triggers = client->get_capabilities().trigger_completion_characters();
+      break;
+
+    case lsp::capabilities::CAP_SIGNATURE_HELP:
+      triggers = client->get_capabilities().trigger_signature_help_characters();
+      break;
+
+    default:
+      assert(0);
+  }
+
+  return triggers;
+}
+
 bool is_ex(ex_commandline* cl)
 {
   return cl->stc() != nullptr && !cl->stc()->is_visual();
 }
 
+bool lsp_clients_trigger(
+  lsp::client*       client,
+  int                capability,
+  const std::string& chars)
+{
+  return client != nullptr && std::ranges::any_of(
+    get_triggers(client, capability),
+    [chars](const auto& p)
+    {
+      return chars == p;
+    });
+}
+
 // Returns true if there is a server for this language and it is enabled.
 bool lsp_server_enabled(lsp::client* client)
 {
-  for (const auto& [key, value] : lexers::get()->get_lsp_servers())
+  if (
+    const auto& it =
+      lexers::get()->get_lsp_servers().right.find(client->language_id());
+    it != lexers::get()->get_lsp_servers().right.end())
   {
-    if (value == client->language_id())
+    if (config(it->second).get(false))
     {
-      if (config(key).get(false))
-      {
-        return true;
-      }
+      return true;
     }
   }
 
   return false;
 }
 } // namespace wex::del
-// namespace wex::del
 
 wex::del::frame::frame(
   size_t              maxFiles,
@@ -466,7 +499,7 @@ wex::lsp::client* wex::del::frame::lsp_clients_find(const path& p)
 
 void wex::del::frame::lsp_clients_setup()
 {
-  for (const auto& server : lexers::get()->get_lsp_servers())
+  for (const auto& server : lexers::get()->get_lsp_servers().left)
   {
     if (config(server.first).get(false))
     {
@@ -475,46 +508,28 @@ void wex::del::frame::lsp_clients_setup()
   }
 }
 
-const std::string wex::del::frame::lsp_clients_trigger(syntax::stc* stc)
+bool wex::del::frame::lsp_clients_trigger_completion(
+  lsp::client*       client,
+  const std::string& chars)
 {
-  const auto wsp = stc->WordStartPosition(stc->GetCurrentPos(), true);
-
-  if (auto* otherstc = dynamic_cast<wex::stc*>(stc); otherstc != nullptr)
-  {
-    if (
-      auto* client = lsp_clients_find(otherstc->get_file().path());
-      client != nullptr && wsp > 1)
-    {
-      for (const auto& trigger :
-           client->get_capabilities().trigger_completion_characters())
-      {
-        if (std::string(1, stc->GetCharAt(wsp - 1)) == trigger)
-        {
-          return trigger;
-        }
-      }
-
-      for (const auto& trigger :
-           client->get_capabilities().trigger_signature_characters())
-      {
-        if (std::string(1, stc->GetCharAt(wsp - 1)) == trigger)
-        {
-          return trigger;
-        }
-      }
-    }
-  }
-
-  return std::string();
+  return lsp_clients_trigger(client, lsp::capabilities::CAP_COMPLETION, chars);
 }
 
 bool wex::del::frame::lsp_clients_trigger_format(
-  wex::lsp::client* client,
-  char              c)
+  lsp::client*       client,
+  const std::string& chars)
 {
-  const auto& tc(client->get_capabilities().trigger_character());
+  return client->get_capabilities().trigger_character() == chars;
+}
 
-  return !tc.empty() && tc.front() == c;
+bool wex::del::frame::lsp_clients_trigger_signature_help(
+  lsp::client*       client,
+  const std::string& chars)
+{
+  return lsp_clients_trigger(
+    client,
+    lsp::capabilities::CAP_SIGNATURE_HELP,
+    chars);
 }
 
 void wex::del::frame::on_notebook(wxWindowID id, wxWindow* page)
@@ -841,7 +856,23 @@ void wex::del::frame::statusbar_clicked_right(const std::string& pane)
   }
 }
 
-void wex::del::frame::statustext_vcs(factory::stc* stc)
+bool wex::del::frame::statustext(
+  const std::string& text,
+  const std::string& pane) const
+{
+  if (text == "PaneVCS" && pane == "PaneVCS")
+  {
+    statustext_vcs(nullptr);
+  }
+  else
+  {
+    wex::frame::statustext(text, pane);
+  }
+
+  return true;
+}
+
+void wex::del::frame::statustext_vcs(factory::stc* stc) const
 {
   if (stc != nullptr)
   {

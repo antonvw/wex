@@ -61,7 +61,7 @@ while getopts ":B:d:D:G:abcghilpstT" opt; do
 
     c)
       # see ci-ubuntu.yml
-      option_coverage="-DCMAKE_BUILD_TYPE=Coverage -DwexGCOV=gcov-14"
+      option_coverage="-DCMAKE_BUILD_TYPE=Coverage -DwexGCOV=gcov-15"
     ;;
 
     d)
@@ -163,6 +163,10 @@ cmake -B "${option_dir}" "${option_generator}" \
   ${option_swig} \
   ${option_tests} \
   ${option_tidy}
+
+if [[ -n "${option_tidy}" ]]; then
+  ln -fs "${option_dir}/compile_commands.json" .
+fi
 
 if [[ "${option_prepare}" == "false" ]]; then
   if [[ "${option_generator}" =~ .*Ninja ]]; then

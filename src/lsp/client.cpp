@@ -41,7 +41,10 @@ find_lsp_executable(const lexer& l)
   return std::unexpected{"empty lsp exe"};
 }
 
-boost::json::object make_object(const wex::path& path, const position_item& p)
+boost::json::object make_object(
+  const wex::path&     path,
+  const position_item& p,
+  bool                 include_declaration = false)
 {
   boost::json::object params, text_doc, pos(p.json_object());
 
@@ -49,6 +52,13 @@ boost::json::object make_object(const wex::path& path, const position_item& p)
 
   params["position"]     = pos;
   params["textDocument"] = text_doc;
+
+  if (
+    include_declaration && config(_("lsp.Find includes declaration")).get(true))
+  {
+    const auto context = boost::json::parse("{\"includeDeclaration\": true}");
+    params["context"]  = context;
+  }
 
   return params;
 }
@@ -209,49 +219,13 @@ bool client::completion(
 bool client::declaration(const wex::path& path, const position_item& pos)
 {
   return m_capabilities.support(capabilities::CAP_DECLARATION) &&
-         definition_or_implementation(
-           path,
-           pos,
-           ID_LSP_DECLARATION,
-           "textDocument/declaration");
+         location(path, pos, ID_LSP_DECLARATION, "textDocument/declaration");
 }
 
 bool client::definition(const wex::path& path, const position_item& pos)
 {
   return m_capabilities.support(capabilities::CAP_DEFINITION) &&
-         definition_or_implementation(
-           path,
-           pos,
-           ID_LSP_DEFINITION,
-           "textDocument/definition");
-}
-
-bool client::definition_or_implementation(
-  const wex::path&     path,
-  const position_item& pos,
-  int                  id,
-  const std::string&   method)
-{
-  return write(
-    m_rpc.encode_request(method, make_object(path, pos)),
-    [=, this](const json_rpc_message& msg)
-    {
-      auto* definition = new definition_or_implementation_t;
-
-      for (const auto& item : msg.result_array)
-      {
-        definition->emplace_back(item.as_object());
-      }
-
-      if (definition->empty())
-      {
-        delete definition;
-      }
-      else
-      {
-        queue_event(m_event_handler, path.uri(), id, definition);
-      }
-    });
+         location(path, pos, ID_LSP_DEFINITION, "textDocument/definition");
 }
 
 bool client::did_change(
@@ -327,6 +301,12 @@ const std::string& client::extensions() const
   return m_lexer.extensions();
 }
 
+bool client::find_references(const wex::path& path, const position_item& pos)
+{
+  return m_capabilities.support(capabilities::CAP_FIND_REFERENCES) &&
+         location(path, pos, ID_LSP_FIND_REFERENCES, "textDocument/references");
+}
+
 bool client::hover(const wex::path& path, const position_item& pos)
 {
   // LSP Methods Implementation
@@ -350,7 +330,7 @@ bool client::hover(const wex::path& path, const position_item& pos)
 bool client::implementation(const wex::path& path, const position_item& pos)
 {
   return m_capabilities.support(capabilities::CAP_DEFINITION) &&
-         definition_or_implementation(
+         location(
            path,
            pos,
            ID_LSP_IMPLEMENTATION,
@@ -400,7 +380,7 @@ bool client::initialize(const wex::path& root_path)
 
   m_initialized = true;
 
-  log::debug("lsp init") << m_lexer.lsp_server();
+  log::debug("lsp") << m_lexer.lsp_server() << "initialized";
 
   m_listen_to_server = std::make_unique<listen_to_server>(this);
 
@@ -442,6 +422,36 @@ bool client::is_running() const
 const std::string& client::language_id() const
 {
   return m_lexer.scintilla_lexer();
+}
+
+bool client::location(
+  const wex::path&     path,
+  const position_item& pos,
+  int                  id,
+  const std::string&   method)
+{
+  return write(
+    m_rpc.encode_request(
+      method,
+      make_object(path, pos, id == ID_LSP_FIND_REFERENCES)),
+    [=, this](const json_rpc_message& msg)
+    {
+      auto* locations = new location_item_t;
+
+      for (const auto& item : msg.result_array)
+      {
+        locations->emplace_back(item.as_object());
+      }
+
+      if (locations->empty())
+      {
+        delete locations;
+      }
+      else
+      {
+        queue_event(m_event_handler, path.uri(), id, locations);
+      }
+    });
 }
 
 const std::string& client::lsp_server() const
@@ -501,6 +511,29 @@ bool client::shutdown()
   m_uri_versions.clear();
 
   log::debug("lsp shutdown") << m_lexer.lsp_server();
+
+  return true;
+}
+
+bool client::signature_help(const wex::path& path, const position_item& pos)
+{
+  // LSP Methods Implementation
+  // send textDocument/signatureHelp request
+  const auto& obj(make_object(path, pos));
+
+  return m_capabilities.support(capabilities::CAP_SIGNATURE_HELP) &&
+         write(
+           m_rpc.encode_request("textDocument/signatureHelp", obj),
+           [=, this](const json_rpc_message& msg)
+           {
+             auto* item = new signature_help_item(msg.result);
+
+             queue_event(
+               m_event_handler,
+               path.uri(),
+               ID_LSP_SIGNATURE_HELP,
+               item);
+           });
 
   return true;
 }

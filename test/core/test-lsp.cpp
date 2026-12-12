@@ -10,6 +10,8 @@
 #include <wex/test/test.h>
 #include <wx/frame.h>
 
+#include "test-lsp-item.h"
+
 void shared_test(
   wxStyledTextCtrl*                        stc,
   const wex::code_action_edit_change_item& item)
@@ -22,49 +24,12 @@ void shared_test(
   REQUIRE(stc->GetText() == "This is a formatted string for editing");
 }
 
-boost::json::object string_to_json(const std::string& text)
-{
-  auto parsed = boost::json::parse(text);
-  return parsed.as_object();
-}
-
 TEST_CASE("wex::lsp")
 {
   auto frame = new wxFrame(nullptr, wxID_ANY, "test");
   frame->Show();
 
   auto* stc = new wxStyledTextCtrl(frame);
-
-  SECTION("position_item")
-  {
-    wex::position_item item;
-    REQUIRE(item.line == 0);
-    REQUIRE(item.character == 0);
-    REQUIRE(item.to_pos(stc) == 0);
-  }
-
-  SECTION("range_item")
-  {
-    wex::range_item item;
-    REQUIRE(item.start.line == 0);
-    REQUIRE(item.start.character == 0);
-    REQUIRE(item.end.line == 0);
-    REQUIRE(item.end.character == 0);
-
-    item.set_target(stc);
-    REQUIRE(stc->GetTargetStart() == 0);
-    REQUIRE(stc->GetTargetEnd() == 0);
-
-    const auto obj(string_to_json("{\"range\":{\
-         \"end\":{\"character\":30,\"line\":1153},\
-         \"start\":{\"character\":19,\"line\":1151}}}"));
-
-    REQUIRE(item.set(obj));
-    REQUIRE(item.start.line == 1151);
-    REQUIRE(item.start.character == 19);
-    REQUIRE(item.end.line == 1153);
-    REQUIRE(item.end.character == 30);
-  }
 
   SECTION("code_action_item")
   {
@@ -129,23 +94,6 @@ TEST_CASE("wex::lsp")
     REQUIRE(item.pos.character == 0);
   }
 
-  SECTION("definition_or_implementation_item")
-  {
-    const auto obj(string_to_json("{\
-       \"uri\": \"file:///project/src/utils.ts\",\
-       \"range\": {\
-         \"start\": { \"line\": 10, \"character\": 2 },\
-         \"end\": { \"line\": 11, \"character\": 5 }\
-       }}"));
-
-    wex::definition_or_implementation_item item(obj);
-    REQUIRE(item.uri == "file:///project/src/utils.ts");
-    REQUIRE(item.range.start.line == 10);
-    REQUIRE(item.range.start.character == 2);
-    REQUIRE(item.range.end.line == 11);
-    REQUIRE(item.range.end.character == 5);
-  }
-
   SECTION("diagnostic_item")
   {
     const auto obj(string_to_json("{\
@@ -185,6 +133,14 @@ TEST_CASE("wex::lsp")
     REQUIRE(item.kind == "markdown");
   }
 
+  SECTION("inactive_regions_item")
+  {
+    wex::inactive_regions_item item(test_inactive_regions());
+    CAPTURE(item.uri);
+    REQUIRE(item.ranges.size() == 1);
+    REQUIRE(item.ranges[0].start.line == 1);
+  }
+
   SECTION("json_to_string")
   {
     const auto obj(string_to_json("{\
@@ -204,6 +160,71 @@ TEST_CASE("wex::lsp")
     REQUIRE(wex::json_to_string(obj, "line").empty());
     REQUIRE(wex::json_to_string(obj, "line2") == "5");
     REQUIRE(wex::json_to_string(obj, "newText") == "formatted");
+  }
+
+  SECTION("location_item")
+  {
+    const auto obj(string_to_json("{\
+       \"uri\": \"file:///project/src/utils.ts\",\
+       \"range\": {\
+         \"start\": { \"line\": 10, \"character\": 2 },\
+         \"end\": { \"line\": 11, \"character\": 5 }\
+       }}"));
+
+    wex::location_item item(obj);
+    REQUIRE(item.uri == "file:///project/src/utils.ts");
+    REQUIRE(item.range.start.line == 10);
+    REQUIRE(item.range.start.character == 2);
+    REQUIRE(item.range.end.line == 11);
+    REQUIRE(item.range.end.character == 5);
+  }
+
+  SECTION("position_item")
+  {
+    const wex::position_item item;
+    REQUIRE(item.line == 0);
+    REQUIRE(item.character == 0);
+    REQUIRE(item.to_pos(stc) == 0);
+    REQUIRE(item.empty());
+
+    stc->SetText("xx\nxx yy zz aa bb cc");
+    stc->DocumentEnd();
+    const wex::position_item item2(stc);
+    REQUIRE(item2.line == 1);
+    REQUIRE(item2.character == 17);
+    REQUIRE(!item2.empty());
+
+    stc->SetTargetRange(0, 25);
+    REQUIRE(stc->SearchInTarget("cc") == 18);
+    stc->SetSelection(stc->GetTargetStart(), stc->GetTargetEnd());
+    const wex::position_item item3(stc);
+    REQUIRE(item3.line == 1);
+    REQUIRE(item3.character == 15);
+  }
+
+  SECTION("range_item")
+  {
+    wex::range_item item;
+    REQUIRE(item.start.line == 0);
+    REQUIRE(item.start.character == 0);
+    REQUIRE(item.end.line == 0);
+    REQUIRE(item.end.character == 0);
+    REQUIRE(item.empty());
+
+    item.set_target(stc);
+    REQUIRE(stc->GetTargetStart() == 0);
+    REQUIRE(stc->GetTargetEnd() == 0);
+
+    const auto obj(string_to_json("{\"range\":{\
+         \"end\":{\"character\":30,\"line\":1153},\
+         \"start\":{\"character\":19,\"line\":1151}}}"));
+
+    REQUIRE(item.set(obj));
+    REQUIRE(item.start.line == 1151);
+    REQUIRE(item.start.character == 19);
+    REQUIRE(item.end.line == 1153);
+    REQUIRE(item.end.character == 30);
+    REQUIRE(!item.empty());
   }
 
   SECTION("shared")
@@ -243,5 +264,38 @@ TEST_CASE("wex::lsp")
     REQUIRE(item.is_show);
     CAPTURE(item.message);
     REQUIRE(item.message.starts_with("Build succ"));
+  }
+
+  SECTION("signature_help")
+  {
+    const std::string text = R"foo(
+    {
+      "signatures": [
+        {
+          "label": "sendMessage(text: string, retries: number)",
+          "parameters": [
+            { "label": [10,30], "documentation": "Message to send."},
+            { "label": [32,40], "documentation": "Number of retry attempts." }
+          ]
+        }
+      ],
+      "activeSignature": 0,
+      "activeParameter": 1
+    }
+    )foo";
+
+    const auto parsed = boost::json::parse(text);
+    auto       obj    = parsed.as_object();
+
+    wex::signature_help_item item(obj);
+    REQUIRE(item.active_signature == 0);
+    REQUIRE(item.active_parameter == 1);
+    REQUIRE(item.signatures.size() == 1);
+    REQUIRE(item.signatures.front().label.starts_with("sendMessage"));
+    REQUIRE(item.signatures.front().parameters.size() == 2);
+    REQUIRE(item.signatures.front().parameters.front().label_start == 10);
+    REQUIRE(
+      item.signatures.front().parameters.front().documentation ==
+      "Message to send.");
   }
 }

@@ -40,9 +40,6 @@ public:
     /// Raw message data
     const std::string& data) const;
 
-  /// Returns the diagnostics.
-  const diagnostics& get_diagnostics() const { return m_diagnostics; }
-
   /// Encodes a JSON-RPC error response to string.
   /// Return encoded message string.
   std::string encode_error(
@@ -77,6 +74,9 @@ public:
     /// result
     const boost::json::object& result) const;
 
+  /// Returns the diagnostics.
+  const diagnostics& get_diagnostics() const { return m_diagnostics; }
+
   /// Handles an incoming response.
   /// Returns false if msg is not handled.
   bool handle_response(const json_rpc_message& msg);
@@ -87,8 +87,10 @@ public:
     response_handler& handler);
 
 private:
-  /// Handles an incoming diagnostics notification.
+  /// Handles an incoming notifications.
   /// Returns false if msg is not handled.
+
+  bool handle_inactive_regions(const json_rpc_message& notification);
   bool handle_publish_diagnostics(const json_rpc_message& notification);
   bool handle_show_message(const json_rpc_message& notification) const;
 

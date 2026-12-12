@@ -30,13 +30,6 @@ void set_lsp_completions(
   /// the frame to get trigger characters from
   wex::frame* frame);
 
-/// Sets lsp definition or implementation.
-void set_lsp_definition_or_implementation(
-  /// the frame to open files in
-  wex::frame* frame,
-  /// the definitions or implementations to set
-  const definition_or_implementation_t* definitions);
-
 /// Sets lsp diagnostics.
 void set_lsp_diagnostics(
   /// the stc to set diagnostics on
@@ -53,6 +46,20 @@ void set_lsp_hover(
   /// the hover to set
   const hover_t* hover);
 
+/// Sets lsp inactive regions.
+void set_lsp_inactive_regions(
+  /// the frame to open files in
+  wex::frame* frame,
+  /// the regions to set
+  const inactive_regions_item* item);
+
+/// Sets lsp locations.
+void set_lsp_location(
+  /// the frame to open files in
+  wex::frame* frame,
+  /// the locations to set
+  const location_item_t* locations);
+
 /// Sets lsp on type formatting.
 void set_lsp_on_type(
   /// the frame to open files in
@@ -68,4 +75,12 @@ void set_lsp_show_message(
   wxWindow* parent,
   /// the show message item to set
   const show_message_item* item);
+
+/// Sets lsp signature help.
+void set_lsp_signature_help(
+  /// the stc to set signature help for
+  factory::stc* stc,
+  /// the signature_help_item
+  const signature_help_item* item);
+
 } // namespace wex

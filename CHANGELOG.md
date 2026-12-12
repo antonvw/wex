@@ -9,13 +9,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - shows a statusbar message when current file is not under version control
+- added a check out dialog to select a branch while showing all branches
 
 ### Changed
 
-- use released wxWidgets 3.3.4
+- use released wxWidgets 3.4.0
 - large lsp annotations now use dialog for presentation
 - lsp communication not done for new, non yet saved files
-- lsp added quick fixes using code action
+- lsp added
+  - find references
+  - grey out not-processed code
+  - quick fixes using code action
+  - signature-help
+- prevent pinned pages to be closed using Close All or Close Others
+- use persistent dialogs
 
 ### Fixed
 
@@ -30,6 +37,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - allow internal diff for comparing files when diff is set as comparator
 - added compare to explorer context menu
 - added lsp support, using new wex-lsp library
+  - code formatting
+  - completion
+  - definition
+  - hover
 
 ### Changed
 

@@ -92,11 +92,11 @@ TEST_CASE("wex::del::frame")
 
   SECTION("lsp")
   {
-    REQUIRE(del_frame()->lsp_clients_find("cpp") == nullptr);
+    REQUIRE(del_frame()->lsp_clients_find("cpp") != nullptr);
     REQUIRE(del_frame()->lsp_clients_find(wex::path()) == nullptr);
     REQUIRE(del_frame()->lsp_clients_find(wex::path("")) == nullptr);
     REQUIRE(del_frame()->lsp_clients_find(wex::path("xxx")) == nullptr);
-    REQUIRE(del_frame()->lsp_clients_find(wex::path("test.cpp")) == nullptr);
+    REQUIRE(del_frame()->lsp_clients_find(wex::path("test.cpp")) != nullptr);
   }
 
   SECTION("open_file")

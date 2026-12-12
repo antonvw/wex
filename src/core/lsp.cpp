@@ -14,6 +14,21 @@
 
 namespace wex
 {
+template <typename T>
+void set_container(
+  const std::string&         name,
+  const boost::json::object& obj,
+  std::vector<T>&            container)
+{
+  if (auto tc = obj.if_contains(name); tc && tc->is_array())
+  {
+    for (const auto& v : tc->as_array())
+    {
+      container.emplace_back(v.as_object());
+    }
+  }
+}
+
 std::string
 json_to_string(const boost::json::value& val, const std::string& key)
 {
@@ -38,7 +53,7 @@ code_action_item::code_action_item(const json_rpc_message& msg)
   for (const auto& item : msg.result_array)
   {
     // kind and command not yet used
-    const auto title = json_to_string(item, "title");
+    const auto& title(json_to_string(item, "title"));
 
     for (const auto& sub : item.at("arguments").as_array())
     {
@@ -53,8 +68,7 @@ code_action_item::code_action_item(const json_rpc_message& msg)
   {
     for (auto& [url, change] : edit.changes)
     {
-      // append_range(change) requires gcc-15
-      changes[url].insert(changes[url].end(), change.begin(), change.end());
+      changes[url].append_range(change);
     }
   }
 }
@@ -97,12 +111,12 @@ code_action_edit_item::code_action_edit_item(const boost::json::object& obj)
   for (const auto& [url, edits_value] : obj.at("changes").as_object())
   {
     {
-      const boost::json::array&                 edits = edits_value.as_array();
+      const auto&                               edits = edits_value.as_array();
       std::vector<code_action_edit_change_item> ones;
 
-      for (const boost::json::value& edit_value : edits)
+      for (const auto& edit_value : edits)
       {
-        const boost::json::object& edit = edit_value.as_object();
+        const auto& edit = edit_value.as_object();
         ones.emplace_back(edit);
       }
 
@@ -151,21 +165,6 @@ completion_item_element::completion_item_element(const boost::json::object& obj)
   }
 }
 
-definition_or_implementation_item::definition_or_implementation_item(
-  std::string       u,
-  const range_item& r)
-  : uri(std::move(u))
-  , range(r)
-{
-}
-
-definition_or_implementation_item::definition_or_implementation_item(
-  const boost::json::object& obj)
-  : range(obj)
-  , uri(obj.at("uri").as_string().data())
-{
-}
-
 diagnostic_item::diagnostic_item(
   const range_item& r,
   std::string       msg,
@@ -202,11 +201,42 @@ hover_item::hover_item(const position_item& p, std::string c)
 
 hover_item::hover_item(const boost::json::object& obj)
 {
-  const auto con(obj.at("contents"));
-  const auto val(con.at("value").as_string());
+  const auto& con(obj.at("contents"));
+  const auto& val(con.at("value").as_string());
 
   contents = boost::json::serialize(val);
   kind     = json_to_string(con, "kind");
+}
+
+inactive_regions_item::inactive_regions_item(const boost::json::object& obj)
+  : uri(obj.at("textDocument").at("uri").as_string().data())
+{
+  if (obj.contains("regions"))
+  {
+    for (const auto& region : obj.at("regions").as_array())
+    {
+      range_item ri;
+      ri.start = region.at("start").as_object();
+      ri.end   = region.at("end").as_object();
+      ranges.emplace_back(ri);
+    }
+  }
+  else
+  {
+    log("inactive_regions_item") << boost::json::serialize(obj);
+  }
+}
+
+location_item::location_item(std::string u, const range_item& r)
+  : uri(std::move(u))
+  , range(r)
+{
+}
+
+location_item::location_item(const boost::json::object& obj)
+  : range(obj)
+  , uri(obj.at("uri").as_string().data())
+{
 }
 
 on_type_formatting_item::on_type_formatting_item(
@@ -221,15 +251,41 @@ on_type_formatting_item::on_type_formatting_item(const boost::json::object& obj)
 {
 }
 
+parameter_information_item::parameter_information_item(
+  const boost::json::object& obj)
+  : documentation(json_to_string(obj, "documentation"))
+{
+  const auto& label = obj.at("label").as_array();
+
+  label_start = label.at(0).as_int64();
+  label_end   = label.at(1).as_int64();
+}
+
 position_item::position_item(int l, int c)
   : line(l)
   , character(c)
 {
 }
 
+int set_char_pos(wxStyledTextCtrl* stc, int line)
+{
+  int pos;
+
+  if (const auto current(stc->GetSelectionStart()); current != -1)
+  {
+    pos = current;
+  }
+  else
+  {
+    pos = stc->GetCurrentPos();
+  }
+
+  return pos - stc->PositionFromLine(line);
+}
+
 position_item::position_item(wxStyledTextCtrl* stc)
   : line(stc->LineFromPosition(stc->GetCurrentPos()))
-  , character(stc->GetCurrentPos() - stc->PositionFromLine(line))
+  , character(set_char_pos(stc, line))
 {
 }
 
@@ -237,6 +293,11 @@ position_item::position_item(const boost::json::object& obj)
   : line(obj.at("line").as_int64())
   , character(obj.at("character").as_int64())
 {
+}
+
+bool position_item::empty() const
+{
+  return line == 0 && character == 0;
 }
 
 boost::json::object position_item::json_object() const
@@ -274,6 +335,11 @@ range_item::range_item(const boost::json::object& obj)
   set(obj);
 }
 
+bool range_item::empty() const
+{
+  return start.empty() && end.empty();
+}
+
 boost::json::object range_item::json_object() const
 {
   boost::json::object obj;
@@ -291,7 +357,7 @@ bool range_item::set(const boost::json::object& obj)
     return false;
   }
 
-  const auto ro = obj.at("range");
+  const auto& ro = obj.at("range");
 
   start = position_item(ro.at("start").as_object());
   end   = position_item(ro.at("end").as_object());
@@ -328,5 +394,44 @@ show_message_item::show_message_item(
   , is_show(is_show_item)
   , message(json_to_string(obj, "message"))
 {
+}
+
+signature_help_item::signature_help_item(const boost::json::object& obj)
+  : active_parameter(
+      obj.contains("activeParameter") ? obj.at("activeParameter").as_int64() :
+                                        0)
+  , active_signature(
+      obj.contains("activeSignature") ? obj.at("activeSignature").as_int64() :
+                                        0)
+{
+  set_container("signatures", obj, signatures);
+
+  if (!signatures.empty())
+  {
+    if (active_signature >= signatures.size())
+    {
+      log("lsp signature-help signature too large")
+        << active_signature << signatures.size()
+        << " in: " << boost::json::serialize(obj);
+      is_error = true;
+    }
+    else if (
+      const auto& as(signatures[active_signature]);
+      active_parameter >= as.parameters.size() && !as.parameters.empty())
+    {
+      log("lsp signature-help parameter too large")
+        << active_parameter << as.parameters.size()
+        << " in: " << boost::json::serialize(obj);
+      is_error = true;
+    }
+  }
+}
+
+signature_information_item::signature_information_item(
+  const boost::json::object& obj)
+  : documentation(json_to_string(obj, "message"))
+  , label(json_to_string(obj, "label"))
+{
+  set_container("parameters", obj, parameters);
 }
 } // namespace wex

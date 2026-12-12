@@ -9,6 +9,7 @@
 #include <wex/test/test.h>
 
 #include "../src/ui/lsp.h"
+#include "../test/core/test-lsp-item.h"
 #include "test.h"
 
 TEST_CASE("wex::lsp")
@@ -37,26 +38,13 @@ TEST_CASE("wex::lsp")
     wex::set_lsp_completions(stc, items, frame());
   }
 
-  SECTION("set_lsp_definition_or_implementation")
-  {
-    auto* items = new wex::definition_or_implementation_t;
-
-    wex::definition_or_implementation_item item(
-      "file:///project/src/utils.ts",
-      wex::range_item(wex::position_item(10, 2), wex::position_item(11, 5)));
-    items->emplace_back(item);
-
-    wex::set_lsp_definition_or_implementation(frame(), items);
-  }
-
   SECTION("set_lsp_diagnostics")
   {
     auto* diagnostics = new wex::diagnostics_t;
 
     diagnostics->emplace_back(
-      wex::diagnostic_item(
-        wex::range_item(wex::position_item(10, 2), wex::position_item(11, 5)),
-        "Test diagnostic message"));
+      wex::range_item(wex::position_item(10, 2), wex::position_item(11, 5)),
+      "Test diagnostic message");
 
     wex::set_lsp_diagnostics(stc, diagnostics);
   }
@@ -69,18 +57,35 @@ TEST_CASE("wex::lsp")
       new wex::hover_item(wex::position_item(10, 2), "Test hover contents"));
   }
 
+  SECTION("set_lsp_inactive_regions")
+  {
+    wex::set_lsp_inactive_regions(
+      frame(),
+      new wex::inactive_regions_item(test_inactive_regions()));
+  }
+
+  SECTION("set_lsp_location")
+  {
+    auto* items = new wex::location_item_t;
+
+    wex::location_item item(
+      "file:///project/src/utils.ts",
+      wex::range_item(wex::position_item(10, 2), wex::position_item(11, 5)));
+    items->emplace_back(item);
+
+    wex::set_lsp_location(frame(), items);
+  }
+
   SECTION("set_lsp_on_type")
   {
     auto* items = new wex::on_type_formatting_item_t;
 
     items->emplace_back(
-      wex::on_type_formatting_item(
-        wex::range_item(wex::position_item(12, 2), wex::position_item(12, 5)),
-        "xyz"));
+      wex::range_item(wex::position_item(12, 2), wex::position_item(12, 5)),
+      "xyz");
     items->emplace_back(
-      wex::on_type_formatting_item(
-        wex::range_item(wex::position_item(10, 2), wex::position_item(11, 5)),
-        "abc"));
+      wex::range_item(wex::position_item(10, 2), wex::position_item(11, 5)),
+      "abc");
 
     wex::set_lsp_on_type(frame(), stc, items);
   }
@@ -92,5 +97,12 @@ TEST_CASE("wex::lsp")
       new wex::show_message_item(
         wex::show_message_item::INFO,
         "Test show message"));
+  }
+
+  SECTION("set_lsp_signature_help")
+  {
+    wex::set_lsp_signature_help(
+      stc,
+      new wex::signature_help_item(boost::json::object()));
   }
 }

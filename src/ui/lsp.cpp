@@ -14,6 +14,7 @@
 #include <wex/core/log.h>
 #include <wex/factory/stc-undo.h>
 #include <wex/syntax/indicator.h>
+#include <wex/syntax/lexers.h>
 #include <wx/infobar.h>
 #include <wx/menu.h>
 
@@ -68,7 +69,10 @@ void set_lsp_completions(
   const auto         wsp = stc->WordStartPosition(stc->GetCurrentPos(), true);
   const std::string& filter(stc->GetTextRange(wsp, stc->GetCurrentPos()));
 
-  if (!filter.empty() || !frame->lsp_clients_trigger(stc).empty())
+  if (
+    !filter.empty() || frame->lsp_clients_trigger_completion(
+                         frame->lsp_clients_find(stc->path()),
+                         std::string(1, stc->GetCharAt(wsp))))
   {
     const char  separator = 3;
     std::string auto_complete_list;
@@ -95,36 +99,17 @@ void set_lsp_completions(
   }
 }
 
-void set_lsp_definition_or_implementation(
-  wex::frame*                           frame,
-  const definition_or_implementation_t* definitions)
-{
-  for (const auto& def : *definitions)
-  {
-    data::control control;
-    control.line(def.range.start.line + 1);
-    control.col(def.range.start.character + 1);
-    control.end_line(def.range.end.line + 1);
-    control.end_col(def.range.end.character + 1);
-    data::stc data(control);
-
-    frame->open_file(make_path_skip_uri(def.uri), data);
-  }
-
-  delete definitions;
-}
-
 void set_lsp_diagnostics(syntax::stc* stc, const diagnostics_t* diagnostics)
 {
   stc->AnnotationSetVisible(wxSTC_ANNOTATION_HIDDEN);
-  stc->SetIndicatorCurrent(wex::data::stc::IND_ERR);
+  stc->SetIndicatorCurrent(indicator::IND_ERROR);
   stc->IndicatorClearRange(0, stc->GetTextLength());
   stc->AnnotationClearAll();
 
   for (const auto& diag : *diagnostics)
   {
     stc->set_indicator(
-      indicator(wex::data::stc::IND_ERR),
+      indicator(indicator::IND_ERROR),
       stc->PositionFromLine(diag.range.start.line),
       stc->GetLineEndPosition(diag.range.end.line));
 
@@ -145,13 +130,64 @@ void set_lsp_hover(wex::frame* frame, syntax::stc* stc, const hover_t* hover)
     return;
   }
 
-  std::string text(hover->contents.substr(1, hover->contents.size() - 2));
+  auto text(hover->contents.substr(1, hover->contents.size() - 2));
   boost::algorithm::replace_all(text, "\\n", "\n");
   frame->calltip_show(
     stc->get_word_at_pos(hover->pos.to_pos(stc)) + " Information",
     hover->pos.to_pos(stc),
     text,
     stc);
+}
+
+void set_lsp_inactive_regions(
+  wex::frame*                  frame,
+  const inactive_regions_item* item)
+{
+  if (
+    auto* stc = dynamic_cast<syntax::stc*>(
+      frame->open_file(make_path_skip_uri(item->uri)));
+    stc != nullptr)
+  {
+    if (
+      const indicator ind(indicator::IND_INACTIVE_CODE);
+      lexers::get()->get_indicator(ind).apply(stc))
+    {
+      stc->IndicatorSetAlpha(ind.number(), 80);
+      stc->IndicatorSetOutlineAlpha(ind.number(), 0);
+
+      for (const auto& range : item->ranges)
+      {
+        stc->set_indicator(
+          indicator(wex::indicator::IND_INACTIVE_CODE),
+          stc->PositionFromLine(range.start.line),
+          stc->GetLineEndPosition(range.end.line));
+      }
+    }
+  }
+
+  delete item;
+}
+
+void set_lsp_location(wex::frame* frame, const location_item_t* locations)
+{
+  for (const auto& loc : *locations)
+  {
+    data::control control;
+
+    if (!loc.range.empty())
+    {
+      control.line(loc.range.start.line + 1);
+      control.col(loc.range.start.character + 1);
+      control.end_line(loc.range.end.line + 1);
+      control.end_col(loc.range.end.character + 1);
+    }
+    
+    const data::stc data(control);
+
+    frame->open_file(make_path_skip_uri(loc.uri), data);
+  }
+
+  delete locations;
 }
 
 void set_lsp_on_type(
@@ -171,7 +207,7 @@ void set_lsp_on_type(
     });
 
   int        caret_delta = 0;
-  const auto curr        = stc->GetCurrentPos();
+  const auto caret       = stc->GetCurrentPos();
 
   // apply the sorted items to the stc, and in reverse order to avoid messing
   // up the positions of the remaining items.
@@ -182,13 +218,13 @@ void set_lsp_on_type(
   {
     const auto delta(item.replace_target(stc));
 
-    if (const auto start = item.range.start.to_pos(stc); start < curr)
+    if (const auto start = item.range.start.to_pos(stc); start <= caret)
     {
       caret_delta += delta;
     }
   }
 
-  stc->SetCurrentPos(curr + caret_delta);
+  stc->SetCurrentPos(caret + caret_delta);
   stc->SelectNone();
 }
 
@@ -214,13 +250,33 @@ void set_lsp_show_message(wxWindow* parent, const show_message_item* item)
         log::warning(item->message);
         break;
       default:
-        log("unhandled show_message type") << static_cast<int>(item->type);
+        log("unhandled lsp show_message type") << static_cast<int>(item->type);
     }
   }
   else
   {
     auto* info = new wxInfoBar(parent);
     info->ShowMessage(item->message);
+  }
+
+  delete item;
+}
+
+void set_lsp_signature_help(factory::stc* stc, const signature_help_item* item)
+{
+  if (!item->is_error && !item->signatures.empty())
+  {
+    const auto sig = item->active_signature;
+    const auto par = item->active_parameter;
+
+    if (const auto& sp(item->signatures[sig].parameters); !sp.empty())
+    {
+      const auto& label = item->signatures[sig].label.substr(
+        sp[par].label_start,
+        sp[par].label_end - sp[par].label_start);
+
+      stc->CallTipShow(stc->GetCurrentPos(), label);
+    }
   }
 
   delete item;

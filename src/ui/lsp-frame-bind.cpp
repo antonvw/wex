@@ -66,15 +66,11 @@ void wex::frame::bind_lsp()
       },
       ID_LSP_CODE_COMPLETION},
 
-     {LSP_HANDLE(
-        definition_or_implementation_t,
-        set_lsp_definition_or_implementation),
-      ID_LSP_DECLARATION},
+     {LSP_HANDLE(location_item_t, set_lsp_location), ID_LSP_DECLARATION},
 
-     {LSP_HANDLE(
-        definition_or_implementation_t,
-        set_lsp_definition_or_implementation),
-      ID_LSP_DEFINITION},
+     {LSP_HANDLE(location_item_t, set_lsp_location), ID_LSP_DEFINITION},
+
+     {LSP_HANDLE(location_item_t, set_lsp_location), ID_LSP_FIND_REFERENCES},
 
      {[=, this](const wxCommandEvent& event)
       {
@@ -100,10 +96,15 @@ void wex::frame::bind_lsp()
 
      {LSP_HANDLE_OPEN(hover_t, set_lsp_hover), ID_LSP_HOVER},
 
-     {LSP_HANDLE(
-        definition_or_implementation_t,
-        set_lsp_definition_or_implementation),
-      ID_LSP_IMPLEMENTATION},
+     {LSP_HANDLE(location_item_t, set_lsp_location), ID_LSP_IMPLEMENTATION},
+
+     {[=, this](const wxCommandEvent& event)
+      {
+        set_lsp_inactive_regions(
+          this,
+          static_cast<inactive_regions_item*>(event.GetClientData()));
+      },
+      ID_LSP_INACTIVE_REGIONS},
 
      {[=, this](const wxCommandEvent& event)
       {
@@ -114,5 +115,15 @@ void wex::frame::bind_lsp()
           set_lsp_show_message(this, item);
         }
       },
-      ID_LSP_SHOW_MESSAGE}});
+      ID_LSP_SHOW_MESSAGE},
+
+     {[=, this](const wxCommandEvent& event)
+      {
+        set_lsp_signature_help(
+          get_stc(),
+          static_cast<signature_help_item*>(event.GetClientData()));
+      },
+      ID_LSP_SIGNATURE_HELP}
+
+    });
 }

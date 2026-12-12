@@ -139,7 +139,7 @@ public:
 
   /// Shows vcs info on statusbar.
   /// If the stc is specified, it is used to set vcs based upon the path.
-  void statustext_vcs(factory::stc* stc = nullptr);
+  void statustext_vcs(factory::stc* stc = nullptr) const;
 
   /// Starts or stops syncing.
   /// Default syncing is started during construction.
@@ -179,8 +179,13 @@ public:
 
   lsp::client* lsp_clients_find(const path& p) override;
 
-  const std::string lsp_clients_trigger(syntax::stc* stc) override;
-  bool lsp_clients_trigger_format(wex::lsp::client*, char c) override;
+  bool lsp_clients_trigger_completion(lsp::client*, const std::string& chars)
+    override;
+  bool
+  lsp_clients_trigger_format(lsp::client*, const std::string& chars) override;
+  bool lsp_clients_trigger_signature_help(
+    lsp::client*,
+    const std::string& chars) override;
 
   void on_command_item_dialog(wxWindowID dialogid, const wxCommandEvent& event)
     override;
@@ -199,6 +204,9 @@ public:
   void show_ex_message(const std::string& text) override;
   void statusbar_clicked(const std::string&) override;
   void statusbar_clicked_right(const std::string&) override;
+
+  bool
+  statustext(const std::string& text, const std::string& pane) const override;
 
   syntax::stc* stc_entry_dialog_component() override;
   bool         stc_entry_dialog_is_shown() const override;
@@ -251,8 +259,7 @@ private:
 
   void find_in_files(wex::window_id id);
 
-  item_dialog *m_fif_dialog{nullptr}, *m_rif_dialog{nullptr},
-    *m_lsp_dialog{nullptr};
+  item_dialog *     m_fif_dialog{nullptr}, *m_rif_dialog{nullptr};
   stc_entry_dialog* m_entry_dialog{nullptr};
   debug*            m_debug{nullptr};
   process*          m_process{nullptr};
@@ -267,7 +274,10 @@ private:
 
   function_repeat m_function_repeat;
 
-  const indicator m_indicator_add = wex::indicator(3);
+  const indicator m_indicator_add =
+                    wex::indicator(wex::indicator::IND_DIFF_ADD),
+                  m_indicator_inactive_code =
+                    wex::indicator(wex::indicator::IND_INACTIVE_CODE);
 
   const std::string m_text_hidden{_("fif.Hidden")},
     m_text_in_files{_("fif.In files")}, m_text_in_folder{_("fif.In folder")},

@@ -14,12 +14,13 @@
 #include <wex/ex/macros.h>
 #include <wex/ex/util.h>
 #include <wex/syntax/stc.h>
+#include <wex/ui/event-key.h>
 #include <wex/ui/frame.h>
 #include <wex/vi/vi.h>
 
 #include "../util.h"
+#include "motion.h"
 #include "util.h"
-#include "vim.h"
 
 // without this code adding tab in block insert mode fails, it only
 // adds one tab instead of a line of tabs
@@ -48,8 +49,13 @@ bool is_special_key(const wxKeyEvent& event, const vi_mode& mode)
     return true;
   }
 
+  if (event_key(event.GetRawKeyCode()).is_dead_key())
+  {
+    return true;
+  }
+
   return !event.HasAnyModifiers() &&
-         (event.GetKeyCode() == WXK_ESCAPE || event.GetKeyCode() == WXK_BACK ||
+         (event.GetKeyCode() == WXK_ESCAPE ||
           event.GetKeyCode() == WXK_RETURN ||
           event.GetKeyCode() == WXK_NUMPAD_ENTER ||
           event.GetKeyCode() == WXK_TAB ||
@@ -361,7 +367,12 @@ std::string wex::vi::convert_key_event(const wxKeyEvent& event) const
       cmd = "k";
       break;
     default:
-      cmd = event.GetKeyCode();
+      cmd = event_key(event.GetRawKeyCode()).dead_key_convert();
+
+      if (cmd.empty())
+      {
+        cmd = event.GetKeyCode();
+      }
   }
 
   return cmd;
@@ -797,7 +808,15 @@ bool wex::vi::on_key_down(const wxKeyEvent& event)
 
   if (is_special_key(event, m_mode))
   {
-    return process_special_key(event);
+    if (!process_special_key(event))
+    {
+      return false;
+    }
+
+    if (!m_mode.is_insert())
+    {
+      return false;
+    }
   }
 
   if ((event.GetModifiers() & wxMOD_CONTROL) && event.GetKeyCode() != WXK_NONE)

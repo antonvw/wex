@@ -221,6 +221,11 @@ void wex::stc::bind_all()
       {
         if (auto* client = m_frame->lsp_clients_find(path()); client != nullptr)
         {
+          if (const auto& text(get_selected_text()); !text.empty())
+          {
+            find_replace_data::get()->set_find_string(text);
+          }
+
           action(*client);
         }
       });
@@ -575,6 +580,13 @@ void wex::stc::bind_all()
      {lsp_action(
         [this](auto& client)
         {
+          client.find_references(path(), position_item(this));
+        }),
+      id::stc::lsp_find_references},
+
+     {lsp_action(
+        [this](auto& client)
+        {
           client.implementation(path(), position_item(this));
         }),
       id::stc::lsp_implementation},
@@ -691,7 +703,9 @@ void wex::stc::build_popup_menu(menu& menu)
         client->get_capabilities().append_menu(
           &menu,
           {{lsp::capabilities::CAP_DECLARATION, id::stc::lsp_declaration},
-           {lsp::capabilities::CAP_DEFINITION, id::stc::lsp_definition}});
+           {lsp::capabilities::CAP_DEFINITION, id::stc::lsp_definition},
+           {lsp::capabilities::CAP_FIND_REFERENCES,
+            id::stc::lsp_find_references}});
       }
     }
   }
@@ -912,7 +926,8 @@ void wex::stc::file_action(const wxCommandEvent& event)
       fold();
 
       // This is to take care that current dir follows page selection.
-      // Which is convenient for git grep, ls etc. and opening from stc window.
+      // Which is convenient for git grep, ls etc. and opening from stc
+      // window.
       path::current(path().data().parent_path());
 
       [[fallthrough]];
