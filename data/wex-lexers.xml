@@ -1640,7 +1640,7 @@ www smtp snmp snmp-server ipv4 ipv6 tftp ftp echo dscp isakmp nntp gopher pop3 i
     edgemode="none"
     wrapline="none"
     tabmode="use"
-    tabwidth="8">
+    tabwidth="8" lsp="robotcode" lsp-args="-v;language-server">
     <styles>
       <style no="testcase"> fore:skyblue,underline </style>
     </styles>
@@ -1669,7 +1669,7 @@ www smtp snmp snmp-server ipv4 ipv6 tftp ftp echo dscp isakmp nntp gopher pop3 i
       not return undef yield
     </keywords>
   </lexer>
-  <lexer name="rust" extensions="*.rs" lsp="rust-analyzer">
+  <lexer name="rust" extensions="*.rs">
     <properties>
       <property name="fold"> 1 </property>
       <property name="fold.compact"> 1 </property>

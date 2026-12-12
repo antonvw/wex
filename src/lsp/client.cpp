@@ -380,7 +380,7 @@ bool client::initialize(const wex::path& root_path)
 
   m_initialized = true;
 
-  log::debug("lsp init") << m_lexer.lsp_server();
+  log::debug("lsp") << m_lexer.lsp_server() << "initialized";
 
   m_listen_to_server = std::make_unique<listen_to_server>(this);
 
