@@ -75,7 +75,6 @@ std::string listen_to_server::read()
         {
           log::warning("incorrect json rpc ignored") << response;
           return "{}";
-          break;
         }
       }
     }

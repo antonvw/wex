@@ -9,7 +9,6 @@
 
 #include <string>
 #include <unordered_map>
-#include <vector>
 
 #include <wex/core/lsp.h>
 
@@ -21,32 +20,14 @@ namespace lsp
 class diagnostics
 {
 public:
-  /// Adds a diagnostic for a document.
-  void add(const std::string& uri, const diagnostic_item& diag);
-
-  /// Clears all diagnostics for a document.
-  void clear(const std::string& uri);
-
-  /// Clears all diagnostics for all documents.
-  void clear_all();
-
-  /// Returns total count of diagnostics.
-  size_t count() const;
-
   /// Returns all diagnostics for a specific document URI.
   diagnostics_t get(const std::string& uri) const;
 
-  /// Returns all diagnostics on a specific line for a document.
-  diagnostics_t get_line(const std::string& uri, int line) const;
-
-  /// Returns all document URIs with diagnostics.
-  std::vector<std::string> get_uris() const;
-
-  /// Returns whether there are any diagnostics for a document.
-  bool has(const std::string& uri) const;
+  /// Sets a diagnostic for a document URI.
+  void set(const std::string& uri, const diagnostics_t& diag);
 
 private:
-  std::unordered_map<std::string, diagnostics_t> m_diagnostics;
+  std::unordered_map<std::string, diagnostics_t> m_uri_diagnostics;
 };
 
 } // namespace lsp

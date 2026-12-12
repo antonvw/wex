@@ -221,6 +221,11 @@ void wex::stc::bind_all()
       {
         if (auto* client = m_frame->lsp_clients_find(path()); client != nullptr)
         {
+          if (const auto& text(get_selected_text()); !text.empty())
+          {
+            find_replace_data::get()->set_find_string(text);
+          }
+
           action(*client);
         }
       });

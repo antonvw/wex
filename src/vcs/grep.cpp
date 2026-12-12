@@ -64,6 +64,10 @@ bool execute_grep(const std::string& bin, const path& tl)
       return false;
     }
   }
+  else
+  {
+    find_replace_data::get()->set_find_string(text);
+  }
 
   if (
     const std::string& find(

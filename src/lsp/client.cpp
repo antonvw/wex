@@ -53,10 +53,11 @@ boost::json::object make_object(
   params["position"]     = pos;
   params["textDocument"] = text_doc;
 
-  if (include_declaration && config(_("lsp.Find includes declaration")).get(true))
+  if (
+    include_declaration && config(_("lsp.Find includes declaration")).get(true))
   {
     const auto context = boost::json::parse("{\"includeDeclaration\": true}");
-    params["context"]   = context;
+    params["context"]  = context;
   }
 
   return params;
@@ -379,7 +380,7 @@ bool client::initialize(const wex::path& root_path)
 
   m_initialized = true;
 
-  log::debug("lsp init") << m_lexer.lsp_server();
+  log::debug("lsp") << m_lexer.lsp_server() << "initialized";
 
   m_listen_to_server = std::make_unique<listen_to_server>(this);
 
@@ -429,12 +430,10 @@ bool client::location(
   int                  id,
   const std::string&   method)
 {
-  return write(m_rpc.encode_request(
-    method,
-    make_object(
-      path,
-      pos,
-      id == ID_LSP_FIND_REFERENCES)),
+  return write(
+    m_rpc.encode_request(
+      method,
+      make_object(path, pos, id == ID_LSP_FIND_REFERENCES)),
     [=, this](const json_rpc_message& msg)
     {
       auto* locations = new location_item_t;
@@ -520,7 +519,7 @@ bool client::signature_help(const wex::path& path, const position_item& pos)
 {
   // LSP Methods Implementation
   // send textDocument/signatureHelp request
-  const auto obj(make_object(path, pos));
+  const auto& obj(make_object(path, pos));
 
   return m_capabilities.support(capabilities::CAP_SIGNATURE_HELP) &&
          write(

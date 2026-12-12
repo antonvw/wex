@@ -77,21 +77,8 @@ const std::string get_some_text(const std::vector<std::string>& text)
   return ss.str();
 }
 
-bool is_ex(ex_commandline* cl)
+std::vector<std::string> get_triggers(lsp::client* client, int capability)
 {
-  return cl->stc() != nullptr && !cl->stc()->is_visual();
-}
-
-bool lsp_clients_trigger(
-  lsp::client*       client,
-  int                capability,
-  const std::string& chars)
-{
-  if (client == nullptr)
-  {
-    return false;
-  }
-
   std::vector<std::string> triggers;
 
   switch (capability)
@@ -108,28 +95,38 @@ bool lsp_clients_trigger(
       assert(0);
   }
 
-  for (const auto& trigger : triggers)
-  {
-    if (chars == trigger)
-    {
-      return true;
-    }
-  }
+  return triggers;
+}
 
-  return false;
+bool is_ex(ex_commandline* cl)
+{
+  return cl->stc() != nullptr && !cl->stc()->is_visual();
+}
+
+bool lsp_clients_trigger(
+  lsp::client*       client,
+  int                capability,
+  const std::string& chars)
+{
+  return client != nullptr && std::ranges::any_of(
+    get_triggers(client, capability),
+    [chars](const auto& p)
+    {
+      return chars == p;
+    });
 }
 
 // Returns true if there is a server for this language and it is enabled.
 bool lsp_server_enabled(lsp::client* client)
 {
-  for (const auto& [key, value] : lexers::get()->get_lsp_servers())
+  if (
+    const auto& it =
+      lexers::get()->get_lsp_servers().right.find(client->language_id());
+    it != lexers::get()->get_lsp_servers().right.end())
   {
-    if (value == client->language_id())
+    if (config(it->second).get(false))
     {
-      if (config(key).get(false))
-      {
-        return true;
-      }
+      return true;
     }
   }
 
@@ -502,7 +499,7 @@ wex::lsp::client* wex::del::frame::lsp_clients_find(const path& p)
 
 void wex::del::frame::lsp_clients_setup()
 {
-  for (const auto& server : lexers::get()->get_lsp_servers())
+  for (const auto& server : lexers::get()->get_lsp_servers().left)
   {
     if (config(server.first).get(false))
     {

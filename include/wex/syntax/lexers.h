@@ -9,6 +9,7 @@
 
 #include <pugixml.hpp>
 
+#include <boost/bimap.hpp>
 #include <map>
 #include <set>
 #include <unordered_map>
@@ -39,6 +40,9 @@ class lexers
 public:
   /// Name values type for macros.
   using name_values_t = std::unordered_map<std::string, std::string>;
+
+  /// LSP Server type: lsp server name, scintilla lexer name.
+  using lsp_server_t = boost::bimap<std::string, std::string>;
 
   // Static interface
 
@@ -108,10 +112,7 @@ public:
   const std::vector<lexer>& get_lexers() const { return m_lexers; }
 
   /// Returns the lsp servers.
-  const std::map<std::string, std::string>& get_lsp_servers() const
-  {
-    return m_lsp_servers;
-  }
+  const lsp_server_t& get_lsp_servers() const { return m_lsp_servers; }
 
   /// Returns the macros for specified lexer.
   const name_values_t& get_macros(const std::string& lexer) const;
@@ -195,9 +196,10 @@ private:
 
   name_values_t m_default_colours, m_keywords;
 
-  // These are map, so presentation are ordered.
+  // These are maps, so presentations are ordered.
   std::map<std::string, name_values_t> m_theme_macros;
-  std::map<std::string, std::string>   m_lsp_servers; // server name, lexer name
+
+  lsp_server_t m_lsp_servers;
 
   std::set<indicator> m_indicators;
   std::set<marker>    m_markers;

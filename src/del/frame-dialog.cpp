@@ -43,7 +43,7 @@ int wex::del::frame::lsp_config_dialog(const data::window& par)
   std::map<std::string, std::pair<bool, std::string>> servers_1;
 
   // first create and show the dialog
-  for (const auto& server : lexers::get()->get_lsp_servers())
+  for (const auto& server : lexers::get()->get_lsp_servers().left)
   {
     choices.insert(server.first);
 
@@ -64,7 +64,7 @@ int wex::del::frame::lsp_config_dialog(const data::window& par)
   // then, detect a change for any client
   std::map<std::string, bool> servers_2;
 
-  for (const auto& server : lexers::get()->get_lsp_servers())
+  for (const auto& server : lexers::get()->get_lsp_servers().left)
   {
     servers_2.emplace(server.first, config(server.first).get(false));
   }
