@@ -177,6 +177,8 @@ bool json_rpc::handle_response(const json_rpc_message& msg)
       log("wex::lsp::json_rpc") << boost::json::serialize(msg.error);
     }
 
+    log::info("response handled") << msg.id;
+
     m_handlers.erase(it);
 
     m_id++;
@@ -214,6 +216,7 @@ std::string json_rpc::header_part_content_field()
 
 void json_rpc::register_handler(response_handler& handler)
 {
+  log::info("register") << m_id;
   m_handlers[m_id] = handler;
 }
 

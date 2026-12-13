@@ -511,6 +511,16 @@ bool client::shutdown()
   // 2. Send "exit" notification
   // 3. Stop process
 
+  if (m_listen_to_server != nullptr)
+  {
+    m_listen_to_server->request_stop();
+  }
+
+  if (m_process != nullptr)
+  {
+    m_process->terminate();
+  }
+
   if (
     !m_initialized || !write(m_rpc.encode_request("shutdown")) ||
     !write(m_rpc.encode_notification("exit")))
@@ -518,8 +528,6 @@ bool client::shutdown()
     return false;
   }
 
-  m_listen_to_server->request_stop();
-  m_process->terminate();
   m_initialized = false;
   m_uri_versions.clear();
 
