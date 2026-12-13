@@ -249,7 +249,9 @@ wex::debug::get_args(const std::string& command, stc* stc)
     }
     else
     {
-      static listview* lv   = nullptr;
+#ifdef __WXGTK__
+      static listview* lv = nullptr;
+#endif
       bool             init = false;
 
       if (m_dialog == nullptr)

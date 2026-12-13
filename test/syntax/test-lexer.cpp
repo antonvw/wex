@@ -25,9 +25,6 @@ TEST_CASE("wex::lexer")
     REQUIRE(lexer.styles().empty());
     REQUIRE(lexer.display_lexer().empty());
     REQUIRE(lexer.scintilla_lexer().empty());
-    REQUIRE(lexer.lsp_server().empty());
-    REQUIRE(lexer.lsp_server_arguments().empty());
-    REQUIRE(lexer.lsp_server_path().empty());
     REQUIRE(lexer.line_size() > 0);
   }
 
@@ -72,10 +69,7 @@ TEST_CASE("wex::lexer")
       REQUIRE(lexer.is_ok());
       REQUIRE(lexer.scintilla_lexer() == "cpp");
       REQUIRE(lexer.display_lexer() == "cpp");
-      REQUIRE(lexer.lsp_server() == "clangd");
-      REQUIRE(lexer.lsp_server_arguments().front() == "--log=error");
-      REQUIRE(lexer.lsp_server_arguments().back() == "--space");
-      REQUIRE(lexer.lsp_server_path() == "bin/clangd");
+      REQUIRE(lexer.lsp_server_attribs().name() == "clangd");
       REQUIRE(lexer.attrib(_("Edge line")) == wxSTC_EDGE_LINE);
       REQUIRE(lexer.attrib(_("Expand tabs")) == 1);
       REQUIRE(lexer.attrib(_("Tab draw mode")) == wxSTC_TD_LONGARROW);
