@@ -22,10 +22,13 @@ void set_container(
 {
   if (auto tc = obj.if_contains(name); tc && tc->is_array())
   {
-    for (const auto& v : tc->as_array())
-    {
-      container.emplace_back(v.as_object());
-    }
+    std::ranges::transform(
+      tc->as_array(),
+      std::back_inserter(container),
+      [](const auto& i)
+      {
+        return i.as_object();
+      });
   }
 }
 

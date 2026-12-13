@@ -91,7 +91,7 @@ int wex::del::frame::lsp_config_dialog(const data::window& par)
       }
       else if (servers_2[server.first])
       {
-        if (lsp_client_add(server.second.second))
+        if (lsp_client_add(server.second.second) != nullptr)
         {
           lexers_notify.insert(server.second.second);
         }

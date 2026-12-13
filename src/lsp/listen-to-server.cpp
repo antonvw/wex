@@ -101,6 +101,12 @@ void listen_to_server::run(const std::stop_token& st)
     {
       if (const auto& response = read(); !response.empty())
       {
+        if (m_client->m_lexer.lsp_server_attribs().log())
+        {
+          log::info("lsp") << m_client->m_lexer.lsp_server_attribs().name()
+                           << "read" << response;
+        }
+
         const auto& response_rpc(m_client->m_rpc.decode(response));
         m_client->m_rpc.handle_response(response_rpc);
       }

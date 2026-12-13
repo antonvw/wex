@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <wex/syntax/lexer-lsp-server-attribs.h>
 #include <wex/syntax/property.h>
 #include <wex/syntax/style.h>
 
@@ -132,17 +133,11 @@ public:
   /// Returns the line size.
   size_t line_size() const;
 
-  /// Returns the lsp server.
-  const std::string& lsp_server() const { return m_lsp; }
-
-  /// Returns the lsp server arguments.
-  const std::vector<std::string>& lsp_server_arguments() const
+  /// Returns the lsp server attributes.
+  const lsp_server_attributes& lsp_server_attribs() const
   {
-    return m_lsp_arguments;
+    return m_lsp_server_attribs;
   }
-
-  /// Return the lsp server path (default empty).
-  const std::string& lsp_server_path() const { return m_lsp_path; }
 
   /// Returns a lexer comment string with text formatted.
   const std::string make_comment(
@@ -207,21 +202,21 @@ private:
   // however this might be different, as with c#.
   // In that case the scintilla lexer is cpp, whereas the display lexer is c#.
   std::string m_comment_begin, m_comment_begin2, m_command_end, m_command_end2,
-    m_display_lexer, m_extensions, m_language, m_lsp, m_lsp_path,
-    m_scintilla_lexer;
+    m_display_lexer, m_extensions, m_language, m_scintilla_lexer;
 
   // each keyword set in a separate keyword set
   std::unordered_map<int, std::set<std::string>> m_keywords_set;
   std::set<std::string>                          m_keywords;
-  std::vector<int>         m_edge_columns; // last one is used for line size
-  std::vector<property>    m_properties;
-  std::vector<style>       m_styles;
-  std::vector<std::string> m_lsp_arguments;
+  std::vector<int>      m_edge_columns; // last one is used for line size
+  std::vector<property> m_properties;
+  std::vector<style>    m_styles;
   std::vector<std::tuple<
     std::string,
     int,
     std::function<void(syntax::stc* stc, int attrib)>>>
     m_attribs;
+
+  lsp_server_attributes m_lsp_server_attribs;
 
   bool m_is_ok{false}, m_previewable{false};
 
