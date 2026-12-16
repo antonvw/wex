@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////////////
-// Name:      listen-to-server.h
-// Purpose:   Declaration of class wex::lsp::listen_to_server
+// Name:      server.h
+// Purpose:   Declaration of class wex::lsp::server
 // Author:    Anton van Wezenbeek
 // Copyright: (c) 2026 Anton van Wezenbeek
 ////////////////////////////////////////////////////////////////////////////////
@@ -21,13 +21,13 @@ namespace lsp
 {
 class client;
 
-/// Offers a class that listens to the Language Server Protocol server.
+/// Offers a class that interfaces with the Language Server Protocol server.
 /// The responses are passed to the client.
-class listen_to_server
+class server
 {
 public:
   /// Constructor, specify client, starts listening.
-  listen_to_server(client* cl);
+  server(client* cl);
 
   /// Request to stop listening.
   void request_stop();

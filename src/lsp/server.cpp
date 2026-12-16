@@ -1,23 +1,21 @@
 ////////////////////////////////////////////////////////////////////////////////
-// Name:      listen-to-server.cpp
-// Purpose:   Implementation of client::listen_to_server
+// Name:      server.cpp
+// Purpose:   Implementation of client::server
 // Author:    Anton van Wezenbeek
 // Copyright: (c) 2026 Anton van Wezenbeek
 ////////////////////////////////////////////////////////////////////////////////
 
+#include <expected>
 #include <thread>
 
 #include <boost/asio.hpp>
 #include <boost/process.hpp>
 
-#include <expected>
-#include <utility>
-
 #include <wex/core/log.h>
 #include <wex/core/regex.h>
 #include <wex/lsp/client.h>
 #include <wex/lsp/json-rpc.h>
-#include <wex/lsp/listen-to-server.h>
+#include <wex/lsp/server.h>
 
 namespace wex
 {
@@ -45,12 +43,12 @@ find_lsp_executable(const lexer& l)
   return std::unexpected{"empty lsp exe"};
 }
 
-listen_to_server::listen_to_server(client* cl)
+server::server(client* cl)
   : m_client(cl)
 {
 }
 
-std::string listen_to_server::read()
+std::string server::read()
 {
   std::string               data, response;
   size_t                    n, max = UINT_MAX, total = 0;
@@ -110,7 +108,7 @@ std::string listen_to_server::read()
   return response;
 }
 
-void listen_to_server::request_stop()
+void server::request_stop()
 {
   m_worker_thread.request_stop();
 
@@ -120,7 +118,7 @@ void listen_to_server::request_stop()
   }
 }
 
-void listen_to_server::run(const std::stop_token& st)
+void server::run(const std::stop_token& st)
 {
   while (!st.stop_requested() && running())
   {
@@ -144,17 +142,17 @@ void listen_to_server::run(const std::stop_token& st)
     }
     catch (const std::exception& e)
     {
-      log(e) << "wex::lsp::listen_to_server::run";
+      log(e) << "wex::lsp::server::run";
     }
   }
 }
 
-bool listen_to_server::running() const
+bool server::running() const
 {
   return m_process != nullptr && m_process->running();
 }
 
-bool listen_to_server::setup()
+bool server::setup()
 {
   const auto& exe(find_lsp_executable(m_client->m_lexer));
 
@@ -180,13 +178,12 @@ bool listen_to_server::setup()
     return false;
   }
 
-  m_worker_thread =
-    std::jthread(&listen_to_server::run, this, std::stop_token());
+  m_worker_thread = std::jthread(&server::run, this, std::stop_token());
 
   return true;
 }
 
-bool listen_to_server::write(const std::string& text, response_handler resp)
+bool server::write(const std::string& text, response_handler resp)
 {
   if (!running())
   {
@@ -202,7 +199,8 @@ bool listen_to_server::write(const std::string& text, response_handler resp)
 
   if (m_client->m_lexer.lsp_server_attribs().log())
   {
-    log::info("lsp") << m_client->m_lexer.lsp_server_attribs().name() << "write" << text;
+    log::info("lsp") << m_client->m_lexer.lsp_server_attribs().name() << "write"
+                     << text;
   }
 
   if (resp != nullptr && m_client->m_event_handler != nullptr)
