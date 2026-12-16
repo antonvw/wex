@@ -12,35 +12,10 @@
 #include <wex/syntax/lexers.h>
 #include <wex/ui/defs.h>
 
-#include <expected>
-#include <utility>
-
 #include <boost/process.hpp>
 
 namespace wex
 {
-std::expected<boost::filesystem::path, std::string>
-find_lsp_executable(const lexer& l)
-{
-  for (const auto& exe : std::vector<std::string>(
-         {l.lsp_server_attribs().path(), l.lsp_server_attribs().name()}))
-  {
-    if (!exe.empty())
-    {
-      if (
-        const auto& val(boost::process::environment::find_executable(exe));
-        !val.empty())
-      {
-        return val;
-      }
-
-      return std::unexpected{exe};
-    }
-  }
-
-  return std::unexpected{"empty lsp exe"};
-}
-
 boost::json::object make_object(
   const wex::path&     path,
   const position_item& p,
@@ -163,7 +138,7 @@ bool client::code_action(const wex::path& path, const range_item& range)
   context["only"]   = only;
   params["context"] = context;
 
-  return write(
+  return m_listen_to_server->write(
     m_rpc.encode_request("textDocument/codeAction", params),
     [=, this](const json_rpc_message& msg)
     {
@@ -211,7 +186,7 @@ bool client::completion(
   obj["context"] = context;
 
   return m_capabilities.support(capabilities::CAP_COMPLETION) &&
-         write(
+         m_listen_to_server->write(
            m_rpc.encode_request("textDocument/completion", obj),
            [=, this](const json_rpc_message& msg)
            {
@@ -261,7 +236,8 @@ bool client::did_change(
   log::trace("did_change") << path << "range:" << range << "text:" << text
                            << "version:" << version(path.uri());
 
-  return write(m_rpc.encode_notification("textDocument/didChange", params));
+  return m_listen_to_server->write(
+    m_rpc.encode_notification("textDocument/didChange", params));
 }
 
 bool client::did_close(const wex::path& path)
@@ -277,7 +253,8 @@ bool client::did_close(const wex::path& path)
   text_doc["uri"]        = path.uri();
   params["textDocument"] = text_doc;
 
-  return write(m_rpc.encode_notification("textDocument/didClose", params));
+  return m_listen_to_server->write(
+    m_rpc.encode_notification("textDocument/didClose", params));
 }
 
 bool client::did_open(const wex::path& path, const std::string& text)
@@ -292,7 +269,8 @@ bool client::did_open(const wex::path& path, const std::string& text)
   boost::json::object params;
   params["textDocument"] = make_text_doc_item(path, *this, text);
 
-  return write(m_rpc.encode_notification("textDocument/didOpen", params));
+  return m_listen_to_server->write(
+    m_rpc.encode_notification("textDocument/didOpen", params));
 }
 
 bool client::did_save(const wex::path& path)
@@ -303,7 +281,8 @@ bool client::did_save(const wex::path& path)
   text_doc["uri"]        = path.uri();
   params["textDocument"] = text_doc;
 
-  return write(m_rpc.encode_notification("textDocument/didSave", params));
+  return m_listen_to_server->write(
+    m_rpc.encode_notification("textDocument/didSave", params));
 }
 
 const std::string& client::extensions() const
@@ -323,7 +302,7 @@ bool client::hover(const wex::path& path, const position_item& pos)
   // send textDocument/hover request
   return m_capabilities.support(capabilities::CAP_HOVER) &&
          path.file_exists() &&
-         write(
+         m_listen_to_server->write(
            m_rpc.encode_request("textDocument/hover", make_object(path, pos)),
            [=, this](const json_rpc_message& msg)
            {
@@ -349,25 +328,25 @@ bool client::implementation(const wex::path& path, const position_item& pos)
 
 bool client::initialize(const wex::path& root_path)
 {
-  if (!initialize_prepare())
-  {
-    return false;
-  }
-
   // JSON-RPC Protocol Implementation
-  // 1. Start process
+  // 1. Start process (in intialize_prepare)
   // 2. Send "initialize" request to server
   //    and parse server capabilities
   // 3. Send "initialized" notification
+
+  m_listen_to_server = std::make_unique<listen_to_server>(this);
+
+  if (!m_listen_to_server->setup())
+  {
+    return false;
+  }
 
   boost::json::object params;
   params["processId"]    = boost::process::current_pid();
   params["rootPath"]     = root_path.string();
   params["capabilities"] = m_capabilities.client();
 
-  m_listen_to_server = std::make_unique<listen_to_server>(this);
-
-  return write(
+  return m_listen_to_server->write(
     m_rpc.encode_request("initialize", params),
     [this](const json_rpc_message& msg)
     {
@@ -384,7 +363,8 @@ bool client::initialize(const wex::path& root_path)
             << m_lexer.lsp_server_attribs().name();
         }
 
-        if (!write(m_rpc.encode_notification("initialized")))
+        if (!m_listen_to_server->write(
+              m_rpc.encode_notification("initialized")))
         {
           m_listen_to_server->request_stop();
           return false;
@@ -399,37 +379,9 @@ bool client::initialize(const wex::path& root_path)
     });
 }
 
-bool client::initialize_prepare()
-{
-  const auto& exe(find_lsp_executable(m_lexer));
-
-  if (!exe)
-  {
-    log("wex::lsp::client::initialize") << exe.error() << "not found";
-    return false;
-  }
-
-  try
-  {
-    m_context = std::make_unique<boost::asio::io_context>();
-    m_process = std::make_unique<boost::process::popen>(
-      *m_context,
-      exe.value(),
-      m_lexer.lsp_server_attribs().arguments());
-  }
-  catch (std::exception& e)
-  {
-    log(e) << "wex::lsp::client::initialize"
-           << m_lexer.lsp_server_attribs().name();
-    return false;
-  }
-
-  return true;
-}
-
 bool client::is_running() const
 {
-  return m_process && m_process->running();
+  return m_listen_to_server && m_listen_to_server->running();
 }
 
 const std::string& client::language_id() const
@@ -443,28 +395,29 @@ bool client::location(
   int                  id,
   const std::string&   method)
 {
-  return m_initialized && write(
-    m_rpc.encode_request(
-      method,
-      make_object(path, pos, id == ID_LSP_FIND_REFERENCES)),
-    [=, this](const json_rpc_message& msg)
-    {
-      auto* locations = new location_item_t;
+  return m_initialized &&
+         m_listen_to_server->write(
+           m_rpc.encode_request(
+             method,
+             make_object(path, pos, id == ID_LSP_FIND_REFERENCES)),
+           [=, this](const json_rpc_message& msg)
+           {
+             auto* locations = new location_item_t;
 
-      for (const auto& item : msg.result_array)
-      {
-        locations->emplace_back(item.as_object());
-      }
+             for (const auto& item : msg.result_array)
+             {
+               locations->emplace_back(item.as_object());
+             }
 
-      if (locations->empty())
-      {
-        delete locations;
-      }
-      else
-      {
-        queue_event(m_event_handler, path.uri(), id, locations);
-      }
-    });
+             if (locations->empty())
+             {
+               delete locations;
+             }
+             else
+             {
+               queue_event(m_event_handler, path.uri(), id, locations);
+             }
+           });
 }
 
 const std::string& client::lsp_server() const
@@ -488,8 +441,9 @@ bool client::on_type_formatting(
   options["insertSpaces"] = !use_tabs;
   obj["options"]          = options;
 
-  return m_initialized && m_capabilities.support(capabilities::CAP_FORMATTING) &&
-         write(
+  return m_initialized &&
+         m_capabilities.support(capabilities::CAP_FORMATTING) &&
+         m_listen_to_server->write(
            m_rpc.encode_request("textDocument/onTypeFormatting", obj),
            [=, this](const json_rpc_message& msg)
            {
@@ -516,14 +470,10 @@ bool client::shutdown()
     m_listen_to_server->request_stop();
   }
 
-  if (m_process != nullptr)
-  {
-    m_process->terminate();
-  }
-
   if (
-    !m_initialized || !write(m_rpc.encode_request("shutdown")) ||
-    !write(m_rpc.encode_notification("exit")))
+    !m_initialized ||
+    !m_listen_to_server->write(m_rpc.encode_request("shutdown")) ||
+    !m_listen_to_server->write(m_rpc.encode_notification("exit")))
   {
     return false;
   }
@@ -542,8 +492,9 @@ bool client::signature_help(const wex::path& path, const position_item& pos)
   // send textDocument/signatureHelp request
   const auto& obj(make_object(path, pos));
 
-  return m_initialized && m_capabilities.support(capabilities::CAP_SIGNATURE_HELP) &&
-         write(
+  return m_initialized &&
+         m_capabilities.support(capabilities::CAP_SIGNATURE_HELP) &&
+         m_listen_to_server->write(
            m_rpc.encode_request("textDocument/signatureHelp", obj),
            [=, this](const json_rpc_message& msg)
            {
@@ -567,33 +518,6 @@ int client::version(const std::string& uri) const
   }
 
   return 0;
-}
-
-bool client::write(const std::string& text, response_handler resp)
-{
-  if (m_process == nullptr || !m_process->running())
-  {
-    return false;
-  }
-
-  if (boost::asio::write(*m_process, boost::asio::buffer(text)) != text.size())
-  {
-    log("wex::lsp::client::write")
-      << m_lexer.lsp_server_attribs().name() << text;
-    return false;
-  }
-
-  if (m_lexer.lsp_server_attribs().log())
-  {
-    log::info("lsp") << m_lexer.lsp_server_attribs().name() << "write" << text;
-  }
-
-  if (resp != nullptr && m_event_handler != nullptr)
-  {
-    m_rpc.register_handler(resp);
-  }
-
-  return true;
 }
 } // namespace lsp
 } // namespace wex

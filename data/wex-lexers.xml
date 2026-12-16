@@ -1757,7 +1757,11 @@ www smtp snmp snmp-server ipv4 ipv6 tftp ftp echo dscp isakmp nntp gopher pop3 i
   </lexer>
   <lexer name="tehex" macro="ihex"/>
   <lexer name="tex" extensions="*.tex"/>
-  <lexer name="toml"/>
+  <lexer name="toml" extensions="*.toml">
+   <styles>
+      <style no="key"> fore:lightblue </style>
+    </styles>
+  </lexer>
   <lexer name="troff"/>
   <lexer name="txt2tags"/>
   <lexer name="vb" extensions="*.vba;*.bas;*.cls" >
