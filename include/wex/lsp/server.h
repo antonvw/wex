@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <queue>
 #include <stop_token>
 #include <thread>
 
@@ -42,12 +43,22 @@ public:
   bool write(const std::string& text, response_handler resp = nullptr);
 
 private:
+  using queue_t = std::pair<std::string, response_handler>;
+
   std::string read();
-  void        run(const std::stop_token& st);
+
+  void worker_thread_input(const std::stop_token& st);
+  void worker_thread_output(const std::stop_token& st);
+
+  bool write(queue_t& el);
 
   client* m_client;
 
-  std::jthread m_worker_thread;
+  std::queue<queue_t> m_queue;
+
+  std::atomic<bool> m_allow_write{true};
+
+  std::jthread m_worker_thread_input, m_worker_thread_output;
 
   std::unique_ptr<boost::asio::io_context> m_context;
   std::unique_ptr<boost::process::popen>   m_process;

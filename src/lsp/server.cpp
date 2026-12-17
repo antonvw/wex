@@ -110,40 +110,12 @@ std::string server::read()
 
 void server::request_stop()
 {
-  m_worker_thread.request_stop();
+  m_worker_thread_input.request_stop();
+  m_worker_thread_output.request_stop();
 
   if (m_process != nullptr)
   {
     m_process->terminate();
-  }
-}
-
-void server::run(const std::stop_token& st)
-{
-  while (!st.stop_requested() && running())
-  {
-    try
-    {
-      if (const auto& response = read(); !response.empty())
-      {
-        if (m_client->m_lexer.lsp_server_attribs().log())
-        {
-          log::info("lsp") << m_client->m_lexer.lsp_server_attribs().name()
-                           << "read" << response;
-        }
-
-        const auto& response_rpc(m_client->m_rpc.decode(response));
-        m_client->m_rpc.handle_response(response_rpc);
-      }
-      else
-      {
-        break;
-      }
-    }
-    catch (const std::exception& e)
-    {
-      log(e) << "wex::lsp::server::run";
-    }
   }
 }
 
@@ -178,34 +150,100 @@ bool server::setup()
     return false;
   }
 
-  m_worker_thread = std::jthread(&server::run, this, std::stop_token());
+  m_worker_thread_input =
+    std::jthread(&server::worker_thread_input, this, std::stop_token());
+
+  m_worker_thread_output =
+    std::jthread(&server::worker_thread_output, this, std::stop_token());
 
   return true;
 }
 
+void server::worker_thread_input(const std::stop_token& st)
+{
+  while (!st.stop_requested() && running())
+  {
+    try
+    {
+      if (const auto& response = read(); !response.empty())
+      {
+        if (m_client->m_lexer.lsp_server_attribs().log())
+        {
+          log::info("lsp") << m_client->m_lexer.lsp_server_attribs().name()
+                           << "read" << response;
+        }
+
+        const auto& response_rpc(m_client->m_rpc.decode(response));
+        m_client->m_rpc.handle_response(response_rpc);
+      }
+      else
+      {
+        break;
+      }
+    }
+    catch (const std::exception& e)
+    {
+      log(e) << "wex::lsp::server::run";
+    }
+  }
+}
+
+void server::worker_thread_output(const std::stop_token& st)
+{
+  while (!st.stop_requested())
+  {
+    try
+    {
+      if (!m_queue.empty() && m_allow_write)
+      {
+        auto& el(m_queue.front());
+
+        write(el);
+
+//        if (el.id != -1 && el.method == "initialize")
+        {
+          // wait for response on initialize before continueing writing
+          // a timeout should be set
+          //m_allow_write = false;
+        }
+
+        m_queue.pop();
+      }
+    }
+    catch (const std::exception& e)
+    {
+      log(e) << "wex::lsp::listen_to_server::worker_thread_output";
+    }
+  }
+}
+
 bool server::write(const std::string& text, response_handler resp)
 {
-  if (!running())
-  {
-    return false;
-  }
+  m_queue.emplace(text, resp);
 
-  if (boost::asio::write(*m_process, boost::asio::buffer(text)) != text.size())
+  return true;
+}
+
+bool server::write(queue_t& el)
+{
+  if (
+    boost::asio::write(*m_process, boost::asio::buffer(el.first)) !=
+    el.first.size())
   {
-    log("wex::lsp::client::write")
-      << m_client->m_lexer.lsp_server_attribs().name() << text;
+    log("wex::lsp::server::write")
+      << m_client->m_lexer.lsp_server_attribs().name() << el.first;
     return false;
   }
 
   if (m_client->m_lexer.lsp_server_attribs().log())
   {
     log::info("lsp") << m_client->m_lexer.lsp_server_attribs().name() << "write"
-                     << text;
+                     << el.first;
   }
 
-  if (resp != nullptr && m_client->m_event_handler != nullptr)
+  if (el.second != nullptr && m_client->m_event_handler != nullptr)
   {
-    m_client->m_rpc.register_handler(resp);
+    m_client->m_rpc.register_handler(el.second);
   }
 
   return true;
