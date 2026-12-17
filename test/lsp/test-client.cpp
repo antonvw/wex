@@ -34,7 +34,7 @@ TEST_CASE("wex::lsp::client")
     REQUIRE(!client.get_capabilities().support(
       wex::lsp::capabilities::CAP_DEFINITION));
     REQUIRE(client.get_capabilities().trigger_completion_characters().empty());
-    REQUIRE(!client.shutdown());
+    REQUIRE(client.shutdown());
   }
 
   SECTION("others")

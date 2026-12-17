@@ -52,7 +52,7 @@ void server::log(const std::string& topic, const std::string& msg) const
 {
   if (m_client->m_lexer.lsp_server_attribs().log())
   {
-    log("wex::lsp::server::" + topic)
+    wex::log::info("wex::lsp::server::" + topic)
       << m_client->m_lexer.lsp_server_attribs().name() << msg;
   }
 }
@@ -139,7 +139,7 @@ bool server::setup()
 
   if (!exe)
   {
-    log("wex::lsp::server::setup") << exe.error() << "not found";
+    wex::log("wex::lsp::server::setup") << exe.error() << "not found";
     return false;
   }
 
@@ -153,8 +153,8 @@ bool server::setup()
   }
   catch (std::exception& e)
   {
-    log(e) << "wex::lsp::server::setup"
-           << m_client->m_lexer.lsp_server_attribs().name();
+    wex::log(e) << "wex::lsp::server::setup"
+                << m_client->m_lexer.lsp_server_attribs().name();
     return false;
   }
 
@@ -169,7 +169,7 @@ bool server::setup()
 
 void server::worker_thread_input(const std::stop_token& st)
 {
-  while (!st.stop_requested() && running())
+  while (!st.stop_requested())
   {
     try
     {
@@ -194,7 +194,7 @@ void server::worker_thread_input(const std::stop_token& st)
     }
     catch (const std::exception& e)
     {
-      log(e) << "wex::lsp::server::run";
+      wex::log(e) << "wex::lsp::server::worker_thread_input";
     }
   }
 }
@@ -207,7 +207,7 @@ void server::worker_thread_output(const std::stop_token& st)
     {
       if (!m_queue.empty())
       {
-        const auto& el = m_queue.front();
+        auto& el = m_queue.front();
 
         // Normally we write to the server, but if we are initializing,
         // we wait for a response first.
@@ -229,15 +229,16 @@ void server::worker_thread_output(const std::stop_token& st)
     }
     catch (const std::exception& e)
     {
-      log(e) << "wex::lsp::listen_to_server::worker_thread_output";
+      wex::log(e) << "wex::lsp::server::worker_thread_output";
     }
   }
+  std::cout << "end output\n";
 }
 
 bool server::write(
   const std::string& text,
-  response_handler resp,
-  response_t resp_type)
+  response_handler   resp,
+  response_t         resp_type)
 {
   if (!running())
   {
@@ -252,10 +253,12 @@ bool server::write(
 bool server::write(queue_t& el)
 {
   if (
-    boost::asio::write(*m_process, boost::asio::buffer(el.text)) !=
-    el.text.size())
+    const auto bytes =
+      boost::asio::write(*m_process, boost::asio::buffer(el.text));
+    bytes != el.text.size())
   {
-    log("wex::lsp::server::write")
+    wex::log("wex::lsp::server::write")
+      << bytes << "bytes with buffer size" << el.text.size()
       << m_client->m_lexer.lsp_server_attribs().name() << el.text;
     return false;
   }

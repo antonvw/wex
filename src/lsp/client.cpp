@@ -376,7 +376,7 @@ bool client::initialize(const wex::path& root_path)
       }
       return m_initialized;
     },
-    response_t::WAIT_FOR_RESPONSE);
+    server::response_t::WAIT_FOR_RESPONSE);
 }
 
 bool client::is_running() const
@@ -465,24 +465,17 @@ bool client::shutdown()
   // 2. Send "exit" notification
   // 3. Stop process
 
-  if (m_server != nullptr)
-  {
-    m_server->request_stop();
-  }
+  const bool sd = m_server->write(m_rpc.encode_request("shutdown"));
+  const bool ex = m_server->write(m_rpc.encode_notification("exit"));
 
-  if (
-    !m_initialized || !m_server->write(m_rpc.encode_request("shutdown")) ||
-    !m_server->write(m_rpc.encode_notification("exit")))
-  {
-    return false;
-  }
+  m_server->request_stop();
+  m_server.reset();
 
-  m_initialized = false;
   m_uri_versions.clear();
 
   log::debug("lsp shutdown") << m_lexer.lsp_server_attribs().name();
 
-  return true;
+  return sd && ex;
 }
 
 bool client::signature_help(const wex::path& path, const position_item& pos)

@@ -30,7 +30,8 @@ public:
   enum class response_t
   {
     NONE,              ///< No response expected.
-    WAIT_FOR_RESPONSE, ///< Wait for response from server (during initialization).
+    WAIT_FOR_RESPONSE, ///< Wait for response from server (during
+                       ///< initialization).
     EXPECT_RESPONSE,   ///< Expect response from server, but do not wait for it.
   };
 
@@ -43,6 +44,9 @@ public:
 
   /// Constructor, specify client.
   server(client* cl);
+
+  /// Destructor.
+  ~server() = default;
 
   /// Request to stop listening.
   void request_stop();
@@ -58,8 +62,8 @@ public:
   /// Writes to server.
   bool write(
     const std::string& text,
-    response_handler resp = nullptr,
-    response_t resp_type = response_t::NONE);
+    response_handler   resp      = nullptr,
+    response_t         resp_type = response_t::NONE);
 
 private:
   struct queue_t
