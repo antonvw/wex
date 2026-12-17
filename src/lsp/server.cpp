@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////////////
 // Name:      server.cpp
-// Purpose:   Implementation of client::server
+// Purpose:   Implementation of class wex::lsp::server
 // Author:    Anton van Wezenbeek
 // Copyright: (c) 2026 Anton van Wezenbeek
 ////////////////////////////////////////////////////////////////////////////////
@@ -46,6 +46,15 @@ find_lsp_executable(const lexer& l)
 server::server(client* cl)
   : m_client(cl)
 {
+}
+
+void server::log(const std::string& topic, const std::string& msg) const
+{
+  if (m_client->m_lexer.lsp_server_attribs().log())
+  {
+    log("wex::lsp::server::" + topic)
+      << m_client->m_lexer.lsp_server_attribs().name() << msg;
+  }
 }
 
 std::string server::read()
@@ -128,10 +137,9 @@ bool server::setup()
 {
   const auto& exe(find_lsp_executable(m_client->m_lexer));
 
-  // should be in bool setup
   if (!exe)
   {
-    log("wex::lsp::client::initialize") << exe.error() << "not found";
+    log("wex::lsp::server::setup") << exe.error() << "not found";
     return false;
   }
 
@@ -145,7 +153,7 @@ bool server::setup()
   }
   catch (std::exception& e)
   {
-    log(e) << "wex::lsp::client::initialize"
+    log(e) << "wex::lsp::server::setup"
            << m_client->m_lexer.lsp_server_attribs().name();
     return false;
   }
@@ -167,10 +175,13 @@ void server::worker_thread_input(const std::stop_token& st)
     {
       if (const auto& response = read(); !response.empty())
       {
-        if (m_client->m_lexer.lsp_server_attribs().log())
+        log("read", response);
+
+        // We received a response from the server,
+        // so we can set the state to RUNNING.
+        if (m_state == state_t::INITIALIZING)
         {
-          log::info("lsp") << m_client->m_lexer.lsp_server_attribs().name()
-                           << "read" << response;
+          m_state = state_t::RUNNING;
         }
 
         const auto& response_rpc(m_client->m_rpc.decode(response));
@@ -194,20 +205,26 @@ void server::worker_thread_output(const std::stop_token& st)
   {
     try
     {
-      if (!m_queue.empty() && m_allow_write)
+      if (!m_queue.empty())
       {
-        auto& el(m_queue.front());
+        const auto& el = m_queue.front();
 
-        write(el);
-
-//        if (el.id != -1 && el.method == "initialize")
+        // Normally we write to the server, but if we are initializing,
+        // we wait for a response first.
+        if (m_state != state_t::INITIALIZING)
         {
-          // wait for response on initialize before continueing writing
-          // a timeout should be set
-          //m_allow_write = false;
-        }
+          write(el);
 
-        m_queue.pop();
+          // If the response type is WAIT_FOR_RESPONSE,
+          // we set the state to INITIALIZING, tp prevent writing
+          // more requests until we get a response.
+          if (el.resp_type == response_t::WAIT_FOR_RESPONSE)
+          {
+            m_state = state_t::INITIALIZING;
+          }
+
+          m_queue.pop();
+        }
       }
     }
     catch (const std::exception& e)
@@ -217,9 +234,17 @@ void server::worker_thread_output(const std::stop_token& st)
   }
 }
 
-bool server::write(const std::string& text, response_handler resp)
+bool server::write(
+  const std::string& text,
+  response_handler resp,
+  response_t resp_type)
 {
-  m_queue.emplace(text, resp);
+  if (!running())
+  {
+    return false;
+  }
+
+  m_queue.emplace(text, resp, resp_type);
 
   return true;
 }
@@ -227,23 +252,19 @@ bool server::write(const std::string& text, response_handler resp)
 bool server::write(queue_t& el)
 {
   if (
-    boost::asio::write(*m_process, boost::asio::buffer(el.first)) !=
-    el.first.size())
+    boost::asio::write(*m_process, boost::asio::buffer(el.text)) !=
+    el.text.size())
   {
     log("wex::lsp::server::write")
-      << m_client->m_lexer.lsp_server_attribs().name() << el.first;
+      << m_client->m_lexer.lsp_server_attribs().name() << el.text;
     return false;
   }
 
-  if (m_client->m_lexer.lsp_server_attribs().log())
-  {
-    log::info("lsp") << m_client->m_lexer.lsp_server_attribs().name() << "write"
-                     << el.first;
-  }
+  log("write", el.text);
 
-  if (el.second != nullptr && m_client->m_event_handler != nullptr)
+  if (el.handler != nullptr && m_client->m_event_handler != nullptr)
   {
-    m_client->m_rpc.register_handler(el.second);
+    m_client->m_rpc.register_handler(el.handler);
   }
 
   return true;

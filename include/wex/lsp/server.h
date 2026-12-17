@@ -27,7 +27,21 @@ class client;
 class server
 {
 public:
-  /// Constructor, specify client, starts listening.
+  enum class response_t
+  {
+    NONE,              ///< No response expected.
+    WAIT_FOR_RESPONSE, ///< Wait for response from server (during initialization).
+    EXPECT_RESPONSE,   ///< Expect response from server, but do not wait for it.
+  };
+
+  enum class state_t
+  {
+    NONE,         ///< Not started yet.
+    INITIALIZING, ///< Waiting for server to respond to initialize request.
+    RUNNING,      ///< Server is running.
+  };
+
+  /// Constructor, specify client.
   server(client* cl);
 
   /// Request to stop listening.
@@ -36,14 +50,26 @@ public:
   /// Returns true if process is running.
   bool running() const;
 
-  /// Sets up the server.
+  /// Sets up the server and starts worker threads.
+  /// Returns false if the server could not be started, for example
+  /// if the executable is not found.
   bool setup();
 
   /// Writes to server.
-  bool write(const std::string& text, response_handler resp = nullptr);
+  bool write(
+    const std::string& text,
+    response_handler resp = nullptr,
+    response_t resp_type = response_t::NONE);
 
 private:
-  using queue_t = std::pair<std::string, response_handler>;
+  struct queue_t
+  {
+    std::string      text;
+    response_handler handler;
+    response_t       resp_type;
+  };
+
+  void log(const std::string& topic, const std::string& msg) const;
 
   std::string read();
 
@@ -56,7 +82,7 @@ private:
 
   std::queue<queue_t> m_queue;
 
-  std::atomic<bool> m_allow_write{true};
+  std::atomic<state_t> m_state{state_t::NONE};
 
   std::jthread m_worker_thread_input, m_worker_thread_output;
 

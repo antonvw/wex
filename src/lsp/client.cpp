@@ -375,7 +375,8 @@ bool client::initialize(const wex::path& root_path)
                           << "initialized";
       }
       return m_initialized;
-    });
+    },
+    response_t::WAIT_FOR_RESPONSE);
 }
 
 bool client::is_running() const
