@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <condition_variable>
 #include <queue>
 #include <stop_token>
 #include <thread>
@@ -61,12 +62,12 @@ public:
 
   /// Writes to server.
   bool write(
-    const std::string& text,
-    response_handler   resp      = nullptr,
-    response_t         resp_type = response_t::NONE);
+    const std::string&      text,
+    const response_handler& resp      = nullptr,
+    response_t              resp_type = response_t::NONE);
 
 private:
-  struct queue_t
+  struct queue
   {
     std::string      text;
     response_handler handler;
@@ -80,11 +81,11 @@ private:
   void worker_thread_input(const std::stop_token& st);
   void worker_thread_output(const std::stop_token& st);
 
-  bool write(queue_t& el);
+  bool write(queue& el);
 
   client* m_client;
 
-  std::queue<queue_t> m_queue;
+  std::queue<queue> m_queue;
 
   std::atomic<state_t> m_state{state_t::NONE};
 
@@ -92,6 +93,9 @@ private:
 
   std::unique_ptr<boost::asio::io_context> m_context;
   std::unique_ptr<boost::process::popen>   m_process;
+
+  std::mutex                  m_queue_mutex;
+  std::condition_variable_any m_queue_cv;
 };
 } // namespace lsp
 } // namespace wex

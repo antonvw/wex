@@ -158,11 +158,17 @@ bool server::setup()
     return false;
   }
 
-  m_worker_thread_input =
-    std::jthread(&server::worker_thread_input, this, std::stop_token());
+  m_worker_thread_input = std::jthread(
+    [this](const std::stop_token& stop)
+    {
+      worker_thread_input(stop);
+    });
 
-  m_worker_thread_output =
-    std::jthread(&server::worker_thread_output, this, std::stop_token());
+  m_worker_thread_output = std::jthread(
+    [this](const std::stop_token& stop)
+    {
+      worker_thread_output(stop);
+    });
 
   return true;
 }
@@ -181,7 +187,11 @@ void server::worker_thread_input(const std::stop_token& st)
         // so we can set the state to RUNNING.
         if (m_state == state_t::INITIALIZING)
         {
-          m_state = state_t::RUNNING;
+          {
+            std::lock_guard lock(m_queue_mutex);
+            m_state = state_t::RUNNING;
+          }
+          m_queue_cv.notify_one();
         }
 
         const auto& response_rpc(m_client->m_rpc.decode(response));
@@ -205,26 +215,32 @@ void server::worker_thread_output(const std::stop_token& st)
   {
     try
     {
-      if (!m_queue.empty())
-      {
-        auto& el = m_queue.front();
+      std::unique_lock lock(m_queue_mutex);
 
-        // Normally we write to the server, but if we are initializing,
-        // we wait for a response first.
-        if (m_state != state_t::INITIALIZING)
+      m_queue_cv.wait(
+        lock,
+        st,
+        [this]
         {
-          write(el);
+          return !m_queue.empty() && m_state != state_t::INITIALIZING;
+        });
 
-          // If the response type is WAIT_FOR_RESPONSE,
-          // we set the state to INITIALIZING, tp prevent writing
-          // more requests until we get a response.
-          if (el.resp_type == response_t::WAIT_FOR_RESPONSE)
-          {
-            m_state = state_t::INITIALIZING;
-          }
+      if (st.stop_requested())
+      {
+        break;
+      }
 
-          m_queue.pop();
-        }
+      auto el = std::move(m_queue.front());
+      m_queue.pop();
+
+      lock.unlock();
+
+      write(el);
+
+      if (el.resp_type == response_t::WAIT_FOR_RESPONSE)
+      {
+        std::lock_guard guard(m_queue_mutex);
+        m_state = state_t::INITIALIZING;
       }
     }
     catch (const std::exception& e)
@@ -232,25 +248,29 @@ void server::worker_thread_output(const std::stop_token& st)
       wex::log(e) << "wex::lsp::server::worker_thread_output";
     }
   }
-  std::cout << "end output\n";
 }
 
 bool server::write(
-  const std::string& text,
-  response_handler   resp,
-  response_t         resp_type)
+  const std::string&      text,
+  const response_handler& resp,
+  response_t              resp_type)
 {
   if (!running())
   {
     return false;
   }
 
-  m_queue.emplace(text, resp, resp_type);
+  {
+    std::lock_guard lock(m_queue_mutex);
+    m_queue.emplace(text, resp, resp_type);
+  }
+
+  m_queue_cv.notify_one();
 
   return true;
 }
 
-bool server::write(queue_t& el)
+bool server::write(queue& el)
 {
   if (
     const auto bytes =
