@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- use released wxWidgets 3.4.0
+- use wxWidgets 3.4.0
 - large lsp annotations now use dialog for presentation
 - lsp communication not done for new, non yet saved files
 - lsp added
@@ -342,7 +342,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- c++2a standard, c++17 available as tag
+- c++2a standard
 - boost::log lib used instead of easylogging++ lib
 - moved apps folder to gitlab
 

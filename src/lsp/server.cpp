@@ -222,6 +222,8 @@ void server::worker_thread_output(const std::stop_token& st)
         st,
         [this]
         {
+          // Normally we continue to pop from queue, but if we are initializing,
+          // we wait for a response first.
           return !m_queue.empty() && m_state != state_t::INITIALIZING;
         });
 
@@ -235,6 +237,9 @@ void server::worker_thread_output(const std::stop_token& st)
 
       lock.unlock();
 
+      // If the response type is WAIT_FOR_RESPONSE,
+      // we write this request, and set the state to INITIALIZING,
+      // to prevent writing more requests until we get a response.
       write(el);
 
       if (el.resp_type == response_t::WAIT_FOR_RESPONSE)
@@ -270,7 +275,7 @@ bool server::write(
   return true;
 }
 
-bool server::write(queue& el)
+bool server::write(const queue& el)
 {
   if (
     const auto bytes =

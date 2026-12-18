@@ -81,11 +81,9 @@ private:
   void worker_thread_input(const std::stop_token& st);
   void worker_thread_output(const std::stop_token& st);
 
-  bool write(queue& el);
+  bool write(const queue& el);
 
   client* m_client;
-
-  std::queue<queue> m_queue;
 
   std::atomic<state_t> m_state{state_t::NONE};
 
@@ -94,6 +92,7 @@ private:
   std::unique_ptr<boost::asio::io_context> m_context;
   std::unique_ptr<boost::process::popen>   m_process;
 
+  std::queue<queue>           m_queue;
   std::mutex                  m_queue_mutex;
   std::condition_variable_any m_queue_cv;
 };
