@@ -289,6 +289,12 @@ bool wex::vcs::load_document()
 
   if (!menus::load("vcs", *m_store))
   {
+    // Keep the VCS_NONE entry available even when no VCS menu can be loaded.
+    if (m_store->empty())
+    {
+      m_store->emplace_back();
+    }
+
     return false;
   }
 
