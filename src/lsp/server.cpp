@@ -265,11 +265,7 @@ bool server::write(
     return false;
   }
 
-  if (resp != nullptr && m_client->m_event_handler != nullptr)
-  {
-    std::lock_guard lock(m_queue_mutex);
-    m_client->m_rpc.register_handler(resp, resp_type);
-  }
+  m_client->m_rpc.register_handler(resp, resp_type);
 
   {
     std::lock_guard lock(m_queue_mutex);
