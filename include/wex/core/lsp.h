@@ -310,7 +310,7 @@ struct show_message_item
     WARNING,    ///< warning message
     INFO,       ///< info message
     LOG,        ///< log message
-    DEBUG       ///< warning message, @since 3.18.0
+    DEBUG       ///< debug message, @since 3.18.0
   };
 
   /// Default constructor.
