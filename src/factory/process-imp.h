@@ -42,7 +42,7 @@ public:
   /// Stops the async process.
   bool stop(wxEvtHandler* e);
 
-  /// Writes text to the proess.
+  /// Writes text to the process.
   bool write(const std::string& text);
 
 private:
