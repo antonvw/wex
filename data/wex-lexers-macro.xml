@@ -2467,7 +2467,7 @@ Copyright: (c) 2009-2026, Anton van Wezenbeek
       <def no ="default"/>
       <def no ="comment"/>
       <def no ="identifier"/>
-      <def no ="keyword"/>
+      <def no ="keyword1"/>
       <def no ="number"/>
       <def no ="table"/>
       <def no ="key"/>

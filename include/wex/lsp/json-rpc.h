@@ -18,11 +18,14 @@
 
 namespace wex
 {
+class timeout;
 
 namespace lsp
 {
 /// Callback for handling JSON-RPC responses.
 using response_handler = std::function<void(const json_rpc_message&)>;
+
+enum class response_t;
 
 /// Handles JSON-RPC 2.0 protocol for LSP.
 class json_rpc
@@ -84,7 +87,9 @@ public:
   /// Registers a response handler for last request ID.
   void register_handler(
     /// callback to invoke when response arrives
-    response_handler& handler);
+    const response_handler& handler,
+    /// the response type
+    const response_t& resp_type);
 
 private:
   /// Handles an incoming notifications.
@@ -92,6 +97,7 @@ private:
 
   bool handle_inactive_regions(const json_rpc_message& notification);
   bool handle_publish_diagnostics(const json_rpc_message& notification);
+  bool handle_response_with_id(const json_rpc_message& msg);
   bool handle_show_message(const json_rpc_message& notification) const;
 
   diagnostics m_diagnostics;
@@ -99,6 +105,7 @@ private:
   int m_id{1};
 
   std::unordered_map<int, response_handler> m_handlers;
+  std::unordered_map<int, timeout*>         m_timeouts;
 
   wxEvtHandler* m_event_handler;
 };

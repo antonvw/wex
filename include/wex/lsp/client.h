@@ -11,15 +11,12 @@
 #include <string>
 #include <unordered_map>
 
-#include <boost/asio.hpp>
-#include <boost/process.hpp>
-
 #include <wex/core/lsp.h>
 #include <wex/core/path.h>
 #include <wex/factory/window.h>
 #include <wex/lsp/capabilities.h>
 #include <wex/lsp/json-rpc.h>
-#include <wex/lsp/listen-to-server.h>
+#include <wex/lsp/server.h>
 #include <wex/syntax/lexer.h>
 
 class wxEvtHandler;
@@ -32,7 +29,7 @@ namespace lsp
 /// Each client communicates with one Server, based upon lexer setup.
 class client
 {
-  friend class listen_to_server;
+  friend class server;
 
 public:
   /// Constructor, specify lexer for which to create a LSP client, and handler
@@ -146,19 +143,15 @@ public:
   int version(const std::string& uri) const;
 
 private:
-  bool initialize_prepare();
   bool location(
     const wex::path&     path,
     const position_item& pos,
     int                  id,
     const std::string&   method);
-  bool write(const std::string& text, response_handler resp = nullptr);
 
   wxEvtHandler* m_event_handler{nullptr};
 
-  std::unique_ptr<boost::asio::io_context> m_context;
-  std::unique_ptr<boost::process::popen>   m_process;
-  std::unique_ptr<listen_to_server>        m_listen_to_server;
+  std::unique_ptr<server> m_server;
 
   capabilities m_capabilities;
   bool         m_initialized{false};

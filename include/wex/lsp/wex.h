@@ -11,5 +11,5 @@
 #include <wex/lsp/client.h>
 #include <wex/lsp/diagnostics.h>
 #include <wex/lsp/json-rpc.h>
-#include <wex/lsp/listen-to-server.h>
+#include <wex/lsp/server.h>
 #include <wex/lsp/util.h>

@@ -34,7 +34,7 @@ TEST_CASE("wex::lsp::client")
     REQUIRE(!client.get_capabilities().support(
       wex::lsp::capabilities::CAP_DEFINITION));
     REQUIRE(client.get_capabilities().trigger_completion_characters().empty());
-    REQUIRE(!client.shutdown());
+    REQUIRE(client.shutdown());
   }
 
   SECTION("others")
@@ -62,13 +62,13 @@ TEST_CASE("wex::lsp::client")
     REQUIRE(
       !client
          .on_type_formatting(path, wex::position_item(5, 5), '\n', false, 2));
-    REQUIRE(!client.shutdown());
-    REQUIRE(client.version(path.uri()) == 2);
+    REQUIRE(client.shutdown());
+    REQUIRE(client.version(path.uri()) == 0);
   }
 
   SECTION("shutdown")
   {
     REQUIRE(client.initialize(wex::test::get_path()));
-    REQUIRE(!client.shutdown());
+    REQUIRE(client.shutdown());
   }
 }
