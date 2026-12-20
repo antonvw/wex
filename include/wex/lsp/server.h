@@ -23,19 +23,19 @@ namespace lsp
 {
 class client;
 
+enum class response_t
+{
+  NONE,              ///< No response expected.
+  WAIT_FOR_RESPONSE, ///< Wait for response from server (during
+                     ///< initialization).
+  EXPECT_RESPONSE,   ///< Expect response from server, but do not wait for it.
+};
+
 /// Offers a class that interfaces with the Language Server Protocol server.
 /// The responses are passed to the client.
 class server
 {
 public:
-  enum class response_t
-  {
-    NONE,              ///< No response expected.
-    WAIT_FOR_RESPONSE, ///< Wait for response from server (during
-                       ///< initialization).
-    EXPECT_RESPONSE,   ///< Expect response from server, but do not wait for it.
-  };
-
   enum class state_t
   {
     NONE,         ///< Not started yet.

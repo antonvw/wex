@@ -154,7 +154,8 @@ bool client::code_action(const wex::path& path, const range_item& range)
         log::trace("code_action response") << actions->changes.size();
         queue_event(m_event_handler, path.uri(), ID_LSP_CODE_ACTION, actions);
       }
-    });
+    },
+    response_t::EXPECT_RESPONSE);
 }
 
 bool client::completion(
@@ -198,7 +199,8 @@ bool client::completion(
                  ID_LSP_CODE_COMPLETION,
                  new completions_t(pos, msg.result));
              }
-           });
+           },
+           response_t::EXPECT_RESPONSE);
 }
 
 bool client::declaration(const wex::path& path, const position_item& pos)
@@ -313,7 +315,8 @@ bool client::hover(const wex::path& path, const position_item& pos)
 
                queue_event(m_event_handler, path.uri(), ID_LSP_HOVER, hover);
              }
-           });
+           },
+           response_t::EXPECT_RESPONSE);
 }
 
 bool client::implementation(const wex::path& path, const position_item& pos)
@@ -376,7 +379,7 @@ bool client::initialize(const wex::path& root_path)
       }
       return m_initialized;
     },
-    server::response_t::WAIT_FOR_RESPONSE);
+    response_t::WAIT_FOR_RESPONSE);
 }
 
 bool client::is_running() const
@@ -417,7 +420,8 @@ bool client::location(
              {
                queue_event(m_event_handler, path.uri(), id, locations);
              }
-           });
+           },
+           response_t::EXPECT_RESPONSE);
 }
 
 const std::string& client::lsp_server() const
@@ -455,7 +459,8 @@ bool client::on_type_formatting(
              }
 
              queue_event(m_event_handler, path.uri(), ID_LSP_FORMAT, item);
-           });
+           },
+           response_t::EXPECT_RESPONSE);
 }
 
 bool client::shutdown()
@@ -465,7 +470,10 @@ bool client::shutdown()
   // 2. Send "exit" notification
   // 3. Stop process
 
-  const bool sd = m_server->write(m_rpc.encode_request("shutdown"));
+  const bool sd = m_server->write(
+    m_rpc.encode_request("shutdown"),
+    nullptr,
+    response_t::EXPECT_RESPONSE);
   const bool ex = m_server->write(m_rpc.encode_notification("exit"));
 
   m_server->request_stop();

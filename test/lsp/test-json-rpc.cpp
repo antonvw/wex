@@ -6,57 +6,23 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 #include <wex/lsp/json-rpc.h>
+#include <wex/lsp/server.h>
 #include <wex/test/test.h>
 
 TEST_CASE("wex::lsp::json_rpc")
 {
   wex::lsp::json_rpc rpc;
 
-  SECTION("encode_request")
+  SECTION("decode_error")
   {
-    boost::json::object params;
-    params["processId"] = nullptr;
-    params["rootPath"]  = "/home/user/project";
+    std::string message = "Content-Length: 76\r\n\r\n"
+                          "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-"
+                          "32600,\"message\":\"Invalid\"}}";
 
-    std::string encoded = rpc.encode_request("initialize", params);
+    wex::json_rpc_message msg = rpc.decode(message);
 
-    REQUIRE(encoded.find("Content-Length:") != std::string::npos);
-    REQUIRE(encoded.find("initialize") != std::string::npos);
-    REQUIRE(encoded.find("2.0") != std::string::npos);
-  }
-
-  SECTION("encode_notification")
-  {
-    boost::json::object params;
-    params["uri"] = "file:///test.cpp";
-
-    std::string encoded =
-      rpc.encode_notification("textDocument/didOpen", params);
-
-    REQUIRE(encoded.find("Content-Length:") != std::string::npos);
-    REQUIRE(encoded.find("textDocument/didOpen") != std::string::npos);
-    REQUIRE(encoded.find("id") != std::string::npos);
-  }
-
-  SECTION("encode_response")
-  {
-    boost::json::object result;
-    result["capabilities"] = boost::json::object();
-
-    std::string encoded = rpc.encode_response(1, result);
-
-    REQUIRE(encoded.find("Content-Length:") != std::string::npos);
-    REQUIRE(encoded.find("capabilities") != std::string::npos);
-    REQUIRE(encoded.find("\"id\":1") != std::string::npos);
-  }
-
-  SECTION("encode_error")
-  {
-    std::string encoded = rpc.encode_error(1, -32600, "Invalid Request");
-
-    REQUIRE(encoded.find("Content-Length:") != std::string::npos);
-    REQUIRE(encoded.find("Invalid Request") != std::string::npos);
-    REQUIRE(encoded.find("error") != std::string::npos);
+    REQUIRE(msg.is_error == true);
+    REQUIRE(msg.id == 1);
   }
 
   SECTION("decode_request")
@@ -83,22 +49,59 @@ TEST_CASE("wex::lsp::json_rpc")
     REQUIRE(msg.is_error == false);
   }
 
-  SECTION("decode_error")
+  SECTION("encode_error")
   {
-    std::string message = "Content-Length: 76\r\n\r\n"
-                          "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-"
-                          "32600,\"message\":\"Invalid\"}}";
+    std::string encoded = rpc.encode_error(1, -32600, "Invalid Request");
 
-    wex::json_rpc_message msg = rpc.decode(message);
+    REQUIRE(encoded.find("Content-Length:") != std::string::npos);
+    REQUIRE(encoded.find("Invalid Request") != std::string::npos);
+    REQUIRE(encoded.find("error") != std::string::npos);
+  }
 
-    REQUIRE(msg.is_error == true);
-    REQUIRE(msg.id == 1);
+  SECTION("encode_notification")
+  {
+    boost::json::object params;
+    params["uri"] = "file:///test.cpp";
+
+    std::string encoded =
+      rpc.encode_notification("textDocument/didOpen", params);
+
+    REQUIRE(encoded.find("Content-Length:") != std::string::npos);
+    REQUIRE(encoded.find("textDocument/didOpen") != std::string::npos);
+    REQUIRE(encoded.find("id") != std::string::npos);
+  }
+
+  SECTION("encode_request")
+  {
+    boost::json::object params;
+    params["processId"] = nullptr;
+    params["rootPath"]  = "/home/user/project";
+
+    std::string encoded = rpc.encode_request("initialize", params);
+
+    REQUIRE(encoded.find("Content-Length:") != std::string::npos);
+    REQUIRE(encoded.find("initialize") != std::string::npos);
+    REQUIRE(encoded.find("2.0") != std::string::npos);
+  }
+
+  SECTION("encode_response")
+  {
+    boost::json::object result;
+    result["capabilities"] = boost::json::object();
+
+    std::string encoded = rpc.encode_response(1, result);
+
+    REQUIRE(encoded.find("Content-Length:") != std::string::npos);
+    REQUIRE(encoded.find("capabilities") != std::string::npos);
+    REQUIRE(encoded.find("\"id\":1") != std::string::npos);
   }
 
   SECTION("register_and_handle_response")
   {
     bool                  handled = false;
     wex::json_rpc_message received_msg;
+
+    REQUIRE(received_msg.id == -1);
 
     wex::lsp::response_handler hdl(
       [&](const wex::json_rpc_message& msg)
@@ -107,14 +110,14 @@ TEST_CASE("wex::lsp::json_rpc")
         received_msg = msg;
       });
 
-    rpc.register_handler(hdl);
+    rpc.register_handler(hdl, wex::lsp::response_t::NONE);
 
     wex::json_rpc_message msg;
     msg.id = 1;
 
     rpc.handle_response(msg);
 
-    REQUIRE(handled == true);
+    REQUIRE(handled);
     REQUIRE(received_msg.id == 1);
   }
 }

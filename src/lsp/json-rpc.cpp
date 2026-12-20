@@ -9,9 +9,13 @@
 
 #include <wex/core/log.h>
 #include <wex/lsp/json-rpc.h>
+#include <wex/lsp/server.h>
 #include <wex/lsp/util.h>
 #include <wex/ui/defs.h>
+#include <wx/app.h>
 #include <wx/event.h>
+
+#include "timeout.h"
 
 namespace wex
 {
@@ -158,55 +162,89 @@ bool json_rpc::handle_response(const json_rpc_message& msg)
 {
   if (msg.id > 0)
   {
-    // If we have an ID, try to find a handler for it.
-    const auto it = m_handlers.find(msg.id);
-
-    if (it == m_handlers.end())
-    {
-      log("wex::lsp::json_rpc::handle_response")
-        << msg.id << "not found size:" << m_handlers.size();
-      return false;
-    }
-
-    if (!msg.is_error)
-    {
-      it->second(msg);
-    }
-    else
-    {
-      log("wex::lsp::json_rpc") << boost::json::serialize(msg.error);
-    }
-
-    log::info("json response handled") << msg.id;
-
-    m_handlers.erase(it);
-
-    m_id++;
+    return handle_response_with_id(msg);
   }
-  else if (msg.method == "textDocument/publishDiagnostics")
+
+  if (msg.method == "textDocument/publishDiagnostics")
   {
     return handle_publish_diagnostics(msg);
   }
-  else if (
-    msg.method == "window/logMessage" || msg.method == "window/showMessage")
+
+  if (msg.method == "window/logMessage" || msg.method == "window/showMessage")
   {
     return handle_show_message(msg);
   }
-  else if (msg.method == "textDocument/inactiveRegions")
+
+  if (msg.method == "textDocument/inactiveRegions")
   {
     return handle_inactive_regions(msg);
   }
-  else
-  {
-    if (!msg.method.empty())
-    {
-      log("wex::lsp::json_rpc unhandled") << msg.method;
-    }
 
+  if (!msg.method.empty())
+  {
+    log("wex::lsp::json_rpc unhandled") << msg.method;
+  }
+
+  return false;
+}
+
+bool json_rpc::handle_response_with_id(const json_rpc_message& msg)
+{
+  const auto it = m_handlers.find(msg.id);
+
+  if (it == m_handlers.end())
+  {
+    log("wex::lsp::json_rpc::handle_response")
+      << msg.id << "not found size:" << m_handlers.size();
     return false;
   }
 
-  return true;
+  if (!msg.is_error)
+  {
+    it->second(msg);
+  }
+  else
+  {
+    log("wex::lsp::json_rpc") << boost::json::serialize(msg.error);
+  }
+
+  m_handlers.erase(it);
+
+  if (const auto timeout = m_timeouts.find(msg.id); timeout != m_timeouts.end())
+  {
+    if (timeout->second->expired())
+    {
+      log("expired") << msg.id;
+    }
+    else
+    {
+      log::info("json response within time") << msg.id;
+    }
+
+    delete timeout->second;
+
+    m_timeouts.erase(timeout);
+  }
+  else if (!m_timeouts.empty())
+  {
+    for (auto it = m_timeouts.begin(); it != m_timeouts.end();)
+    {
+      if (it->second->expired())
+      {
+        log("json response not received within time") << it->first;
+        delete it->second;
+        it = m_timeouts.erase(it);
+      }
+      else
+      {
+        it++;
+      }
+    }
+  }
+
+  log::info("json response handled") << msg.id;
+
+  return false;
 }
 
 std::string json_rpc::header_part_content_field()
@@ -214,10 +252,25 @@ std::string json_rpc::header_part_content_field()
   return "Content-Length: ";
 }
 
-void json_rpc::register_handler(const response_handler& handler)
+void json_rpc::register_handler(
+  const response_handler& handler,
+  const response_t&       resp_type)
 {
-  log::info("json respnse registered") << m_id;
-  m_handlers[m_id] = handler;
+  if (handler == nullptr)
+  {
+    return;
+  }
+
+  const auto id = m_id++;
+
+  m_handlers[id] = handler;
+
+  log::info("json response registered") << id;
+
+  if (resp_type != response_t::NONE && m_event_handler != nullptr)
+  {
+    m_timeouts[id] = new timeout(std::chrono::seconds(5));
+  }
 }
 
 } // namespace lsp
