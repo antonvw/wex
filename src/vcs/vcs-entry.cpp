@@ -310,6 +310,11 @@ void wex::vcs_entry::show_output(const std::string& caption) const
 
 int wex::vcs_entry::system(const process_data& data)
 {
+  if (bin().empty())
+  {
+    return -1;
+  }
+
   return process::system(
     process_data(bin(), data.args_str()).start_dir(data.start_dir()));
 }
