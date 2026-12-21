@@ -617,9 +617,10 @@ void wex::stc::bind_all()
 void wex::stc::build_popup_menu(menu& menu)
 {
   const auto sel(GetSelectedText().ToStdString());
+  bool annotation_allow_goto_definition = true;
 
   if (
-    const std::string annotation(
+    const auto annotation(
       AnnotationGetText(GetCurrentLine()).ToStdString());
     !annotation.empty())
   {
@@ -636,6 +637,10 @@ void wex::stc::build_popup_menu(menu& menu)
         menu.append(
           {{id::stc::lsp_quick_fix, "Fix " + truncate_middle(caption, 20)}});
       }
+    }
+    else if (regex r("file not found \\("); r.search(annotation) == 0)
+    {
+      annotation_allow_goto_definition = false;
     }
   }
 
@@ -694,9 +699,12 @@ void wex::stc::build_popup_menu(menu& menu)
     {
       if (sel.empty() && !lnk.empty())
       {
-        client->get_capabilities().append_menu(
-          &menu,
-          {{lsp::capabilities::CAP_DEFINITION, id::stc::lsp_location}});
+        if (annotation_allow_goto_definition)
+        {
+          client->get_capabilities().append_menu(
+            &menu,
+            {{lsp::capabilities::CAP_DEFINITION, id::stc::lsp_location}});
+        }
       }
       else
       {
