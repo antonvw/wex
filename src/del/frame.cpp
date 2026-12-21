@@ -109,11 +109,11 @@ bool lsp_clients_trigger(
   const std::string& chars)
 {
   return client != nullptr && std::ranges::any_of(
-    get_triggers(client, capability),
-    [chars](const auto& p)
-    {
-      return chars == p;
-    });
+                                get_triggers(client, capability),
+                                [chars](const auto& p)
+                                {
+                                  return chars == p;
+                                });
 }
 
 // Returns true if there is a server for this language and it is enabled.
@@ -263,7 +263,7 @@ bool wex::del::frame::allow_close(wxWindowID id, wxWindow* page)
   {
     if (
       auto* client = lsp_clients_find(stc->get_file().path());
-      client != nullptr)
+      client != nullptr && lsp_allow_close(stc->get_file().path()))
     {
       client->did_close(stc->get_file().path());
     }
