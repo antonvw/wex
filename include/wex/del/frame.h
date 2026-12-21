@@ -58,6 +58,12 @@ public:
   /// Default it returns nullptr.
   virtual file* get_project() { return nullptr; }
 
+  /// Returns true if lsp is allowed to close the
+  /// specified document path. If this is the only path openend
+  /// somewhere, it is allowed, otherwise not, as that would result
+  /// in errors from lsp server.
+  virtual bool lsp_allow_close(const wex::path& p) const { return true; };
+
   /// If you enabled a server, that was previously not enabled,
   /// this method is invoked to notify derived classes.
   virtual void lsp_sync(const std::set<std::string>& lexers) { ; };

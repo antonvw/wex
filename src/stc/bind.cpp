@@ -617,11 +617,10 @@ void wex::stc::bind_all()
 void wex::stc::build_popup_menu(menu& menu)
 {
   const auto sel(GetSelectedText().ToStdString());
-  bool annotation_allow_goto_definition = true;
+  bool       annotation_allow_goto_definition = true;
 
   if (
-    const auto annotation(
-      AnnotationGetText(GetCurrentLine()).ToStdString());
+    const auto annotation(AnnotationGetText(GetCurrentLine()).ToStdString());
     !annotation.empty())
   {
     if (regex r("(.*) \\(fix(es)? available\\)"); r.search(annotation) > 0)
