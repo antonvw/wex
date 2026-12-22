@@ -7,6 +7,7 @@
 
 #include <wex/core/log.h>
 #include <wex/lsp/capabilities.h>
+#include <wex/lsp/client.h>
 #include <wex/ui/menu.h>
 
 namespace wex
@@ -57,10 +58,21 @@ std::vector<std::string> capabilities::m_support_info =
    "implementation",
    "signature-help"};
 
+capabilities::capabilities(lsp::client* cl)
+  : m_client(cl)
+{
+}
+
 bool capabilities::append_menu(
+  const path&                             p,
   wex::menu*                              menu,
   const std::vector<std::pair<int, int>>& v) const
 {
+  if (m_client->is_excluded(p))
+  {
+    return false;
+  }
+
   bool added = false;
 
   for (const auto& el : v)

@@ -701,6 +701,7 @@ void wex::stc::build_popup_menu(menu& menu)
         if (annotation_allow_goto_definition)
         {
           client->get_capabilities().append_menu(
+            path(),
             &menu,
             {{lsp::capabilities::CAP_DEFINITION, id::stc::lsp_location}});
         }
@@ -708,6 +709,7 @@ void wex::stc::build_popup_menu(menu& menu)
       else
       {
         client->get_capabilities().append_menu(
+          path(),
           &menu,
           {{lsp::capabilities::CAP_DECLARATION, id::stc::lsp_declaration},
            {lsp::capabilities::CAP_DEFINITION, id::stc::lsp_definition},

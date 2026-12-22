@@ -17,9 +17,11 @@
 namespace wex
 {
 class menu;
+class path;
 
 namespace lsp
 {
+class client;
 /// Server capabilities tracking.
 class capabilities
 {
@@ -40,10 +42,15 @@ public:
   /// A typedef containing capability flags.
   using capabilities_t = std::bitset<8>;
 
+  /// Constructor, specify the client.
+  capabilities(lsp::client* cl);
+
   /// Appends a menu entries, depending on capability for it.
   /// The menu text is derived from the support info, with Goto prefixed.
   /// Returns true if entry was appended.
   bool append_menu(
+    /// path for which menu will be appended
+    const path& p,
     /// menu to append to
     wex::menu* menu,
     /// vector of capabilities and event id's
@@ -84,6 +91,8 @@ public:
   }
 
 private:
+  lsp::client* m_client;
+
   capabilities_t                  m_support{0};
   static std::vector<std::string> m_support_info;
 

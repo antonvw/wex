@@ -85,12 +85,13 @@ client::client(lexer lexer, wxEvtHandler* event_handler)
   : m_lexer(std::move(lexer))
   , m_rpc(event_handler)
   , m_event_handler(event_handler)
+  , m_capabilities(this)
 {
 }
 
 bool client::code_action(const wex::path& path, const range_item& range)
 {
-  if (!m_initialized)
+  if (!m_initialized || m_excludes.contains(path))
   {
     return false;
   }
@@ -164,7 +165,7 @@ bool client::completion(
   const std::string&   trigger,
   bool                 is_incomplete)
 {
-  if (!m_initialized)
+  if (!m_initialized || m_excludes.contains(path))
   {
     return false;
   }
@@ -220,6 +221,11 @@ bool client::did_change(
   const range_item&  range,
   const std::string& text)
 {
+  if (m_excludes.contains(path))
+  {
+    return false;
+  }
+
   if (path.empty())
   {
     log("did_change on empty path");
@@ -249,6 +255,12 @@ bool client::did_close(const wex::path& path)
     return false;
   }
 
+  if (m_excludes.contains(path))
+  {
+    m_excludes.erase(path);
+    return true;
+  }
+
   // LSP Methods Implementation
   // send textDocument/didClose notification
   boost::json::object params, text_doc;
@@ -261,6 +273,11 @@ bool client::did_close(const wex::path& path)
 
 bool client::did_open(const wex::path& path, const std::string& text)
 {
+  if (m_excludes.contains(path))
+  {
+    return false;
+  }
+
   if (!m_uri_versions.contains(path.uri()))
   {
     m_uri_versions[path.uri()] = 1;
@@ -287,6 +304,11 @@ bool client::did_save(const wex::path& path)
     m_rpc.encode_notification("textDocument/didSave", params));
 }
 
+void client::exclude(const wex::path& path)
+{
+  m_excludes.emplace(path);
+}
+
 const std::string& client::extensions() const
 {
   return m_lexer.extensions();
@@ -303,7 +325,7 @@ bool client::hover(const wex::path& path, const position_item& pos)
   // LSP Methods Implementation
   // send textDocument/hover request
   return m_capabilities.support(capabilities::CAP_HOVER) &&
-         path.file_exists() &&
+         !m_excludes.contains(path) && path.file_exists() &&
          m_server->write(
            m_rpc.encode_request("textDocument/hover", make_object(path, pos)),
            [=, this](const json_rpc_message& msg)
@@ -332,9 +354,10 @@ bool client::implementation(const wex::path& path, const position_item& pos)
 bool client::initialize(const wex::path& root_path)
 {
   // JSON-RPC Protocol Implementation
-  // 1. Start process (in intialize_prepare)
-  // 2. Send "initialize" request to m_server
-  //    and parse m_server capabilities
+  // 1. Start process
+  // 2. Send "initialize" request to the server
+  //    containing the client capabilities
+  //    and parse received server capabilities
   // 3. Send "initialized" notification
 
   m_server = std::make_unique<server>(this);
@@ -382,6 +405,11 @@ bool client::initialize(const wex::path& root_path)
     response_t::WAIT_FOR_RESPONSE);
 }
 
+bool client::is_excluded(const wex::path& p) const
+{
+  return m_excludes.contains(p);
+}
+
 bool client::is_running() const
 {
   return m_server && m_server->running();
@@ -398,7 +426,7 @@ bool client::location(
   int                  id,
   const std::string&   method)
 {
-  return m_initialized &&
+  return m_initialized && !m_excludes.contains(path) &&
          m_server->write(
            m_rpc.encode_request(
              method,
@@ -445,7 +473,7 @@ bool client::on_type_formatting(
   options["insertSpaces"] = !use_tabs;
   obj["options"]          = options;
 
-  return m_initialized &&
+  return m_initialized && !m_excludes.contains(path) &&
          m_capabilities.support(capabilities::CAP_FORMATTING) &&
          m_server->write(
            m_rpc.encode_request("textDocument/onTypeFormatting", obj),
@@ -479,6 +507,7 @@ bool client::shutdown()
   m_server->request_stop();
   m_server.reset();
 
+  m_excludes.clear();
   m_uri_versions.clear();
 
   log::debug("lsp shutdown") << m_lexer.lsp_server_attribs().name();
@@ -492,7 +521,7 @@ bool client::signature_help(const wex::path& path, const position_item& pos)
   // send textDocument/signatureHelp request
   const auto& obj(make_object(path, pos));
 
-  return m_initialized &&
+  return m_initialized && !m_excludes.contains(path) &&
          m_capabilities.support(capabilities::CAP_SIGNATURE_HELP) &&
          m_server->write(
            m_rpc.encode_request("textDocument/signatureHelp", obj),

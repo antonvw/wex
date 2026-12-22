@@ -88,6 +88,11 @@ public:
   /// Returns true if successful.
   bool did_save(const wex::path& path);
 
+  /// Excludes a path from lsp handling.
+  /// This is used in case the path is opened in ex mode.
+  /// A did_close later on removes the exclude.
+  void exclude(const wex::path& path);
+
   /// Returns extensions.
   const std::string& extensions() const;
 
@@ -109,6 +114,9 @@ public:
   /// Initializes the LSP client connection with root path.
   /// Returns true if successfully initialized.
   bool initialize(const wex::path& root_path);
+
+  /// Returns true if paht is excluded.
+  bool is_excluded(const wex::path& p) const;
 
   /// Returns whether the client is initialized.
   bool is_initialized() const { return m_initialized; }
@@ -158,6 +166,8 @@ private:
   json_rpc     m_rpc;
 
   const lexer m_lexer;
+
+  std::set<wex::path> m_excludes;
 
   std::unordered_map<std::string, int> m_uri_versions;
 };
