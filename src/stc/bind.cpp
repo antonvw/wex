@@ -290,7 +290,7 @@ void wex::stc::bind_all()
 
      {[=, this](const wxCommandEvent& event)
       {
-        browser_search(GetSelectedText().ToStdString());
+        browser_search(get_selected_text());
       },
       id::stc::open_www},
 
@@ -616,8 +616,8 @@ void wex::stc::bind_all()
 
 void wex::stc::build_popup_menu(menu& menu)
 {
-  const auto sel(GetSelectedText().ToStdString());
-  bool       annotation_allow_goto_definition = true;
+  const auto& sel(get_selected_text());
+  bool        annotation_allow_goto_definition = true;
 
   if (
     const auto annotation(AnnotationGetText(GetCurrentLine()).ToStdString());
@@ -754,8 +754,8 @@ void wex::stc::build_popup_menu_edit(menu& menu)
     return;
   }
 
-  const bool beautify_add(beautify().is_active() && !beautify().is_auto());
-  const auto sel(GetSelectedText().ToStdString());
+  const bool  beautify_add(beautify().is_active() && !beautify().is_auto());
+  const auto& sel(get_selected_text());
 
   if (!get_vi().is_active() && GetTextLength() > 0)
   {
@@ -815,8 +815,8 @@ void wex::stc::build_popup_menu_edit(menu& menu)
 
 bool wex::stc::build_popup_menu_link(menu& menu)
 {
-  const auto sel(GetSelectedText().ToStdString());
-  bool       added = false;
+  const auto& sel(get_selected_text());
+  bool        added = false;
 
   if (m_data.menu().test(data::stc::MENU_OPEN_LINK))
   {
@@ -1068,9 +1068,8 @@ void wex::stc::show_ascii_value(bool byte_only)
     return;
   }
 
-  auto word =
-    (!GetSelectedText().empty() ? GetSelectedText().ToStdString() :
-                                  get_word_at_pos(pos));
+  const auto& sel  = get_selected_text();
+  auto        word = (!sel.empty() ? sel : get_word_at_pos(pos));
 
   if (const auto& desc(describe_basefields(word)); !desc.empty())
   {

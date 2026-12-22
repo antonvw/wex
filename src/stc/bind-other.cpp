@@ -473,9 +473,9 @@ void wex::stc::mouse_action(wxMouseEvent& event)
           path().extension(),
           m_frame->debug_entry()->extensions()))
       {
+        const auto& sel = get_selected_text();
         const auto& word =
-          (!GetSelectedText().empty() ? GetSelectedText().ToStdString() :
-                                        get_word_at_pos(GetCurrentPos()));
+          (!sel.empty() ? sel : get_word_at_pos(GetCurrentPos()));
 
         if (!word.empty() && isalnum(word[0]))
         {

@@ -43,9 +43,7 @@ int wex::stc::replace_all(
 {
   int selection_from_end = 0;
 
-  if (
-    SelectionIsRectangle() ||
-    get_number_of_lines(GetSelectedText().ToStdString()) > 1)
+  if (SelectionIsRectangle() || get_number_of_lines(get_selected_text()) > 1)
   {
     TargetFromSelection();
     selection_from_end = GetLength() - GetTargetEnd();
@@ -114,7 +112,9 @@ bool wex::stc::replace_next(
     SetTargetRange(GetCurrentPos(), GetLength());
     set_search_flags(find_flags);
     if (SearchInTarget(find_text) == -1)
+    {
       return false;
+    }
   }
 
   if (is_hexmode())

@@ -104,12 +104,13 @@ size_t word_action(vi* vi, const std::string& command)
     vi->get_stc()->WordStartPosition(vi->get_stc()->GetCurrentPos(), true);
   const auto end =
     vi->get_stc()->WordEndPosition(vi->get_stc()->GetCurrentPos(), true);
+  const auto& sel = vi->get_stc()->get_selected_text();
 
-  if (const auto word(
-        vi->get_stc()->GetSelectedText().empty() ?
-          vi->get_stc()->GetTextRange(start, end).ToStdString() :
-          vi->get_stc()->GetSelectedText().ToStdString());
-      !word.empty())
+  if (
+    const auto word(
+      sel.empty() ? vi->get_stc()->GetTextRange(start, end).ToStdString() :
+                    sel);
+    !word.empty())
   {
     if (command == "U")
     {
@@ -231,7 +232,7 @@ wex::vi::commands_t wex::vi::commands_other()
      {
        frame()->save_current_page("ctags");
 
-       if (get_stc()->GetSelectedText().empty())
+       if (const auto& sel = get_stc()->GetSelectedText(); sel.empty())
        {
          get_stc()->GetColumn(get_stc()->GetCurrentPos()) == 0 ?
            ctags::find(std::string()) :
@@ -241,7 +242,7 @@ wex::vi::commands_t wex::vi::commands_other()
        }
        else
        {
-         ctags::find(get_stc()->GetSelectedText().ToStdString(), get_stc());
+         ctags::find(sel, get_stc());
        }
 
        return 1;
@@ -433,23 +434,24 @@ bool wex::vi::other_command(std::string& command)
 
   filter_count(command);
 
-  if (const auto& it = std::ranges::find_if(
-        m_other_commands,
-        [command](auto const& e)
+  if (
+    const auto& it = std::ranges::find_if(
+      m_other_commands,
+      [command](auto const& e)
+      {
+        if (!isalpha(e.first.front()))
         {
-          if (!isalpha(e.first.front()))
-          {
-            return std::ranges::any_of(
-              e.first,
-              [command](const auto& p)
-              {
-                return p == command.front();
-              });
-          }
+          return std::ranges::any_of(
+            e.first,
+            [command](const auto& p)
+            {
+              return p == command.front();
+            });
+        }
 
-          return e.first == command.substr(0, e.first.size());
-        });
-      it != m_other_commands.end())
+        return e.first == command.substr(0, e.first.size());
+      });
+    it != m_other_commands.end())
   {
     if (const auto parsed = it->second(command); parsed > 0)
     {
