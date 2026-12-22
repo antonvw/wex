@@ -42,6 +42,13 @@ TEST_CASE("wex::lsp::client")
     const wex::path path("test.h");
 
     REQUIRE(client.initialize(wex::test::get_path()));
+    client.exclude(path);
+    REQUIRE(client.is_excluded(path));
+    REQUIRE(!client.did_open(path, "main() {}"));
+    REQUIRE(!client.did_change(path, wex::range_item(), "main() {xxx};"));
+    REQUIRE(client.version(path.uri()) == 0);
+    REQUIRE(client.did_close(path));
+    REQUIRE(!client.is_excluded(path));
     REQUIRE(!client.completion(path, wex::position_item(5, 5)));
     REQUIRE(!client.declaration(path, wex::position_item(5, 5)));
     REQUIRE(!client.definition(path, wex::position_item(5, 5)));

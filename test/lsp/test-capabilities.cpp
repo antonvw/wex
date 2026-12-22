@@ -6,12 +6,15 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 #include <wex/lsp/capabilities.h>
+#include <wex/lsp/client.h>
+#include <wex/syntax/lexer.h>
 #include <wex/test/test.h>
 #include <wex/ui/menu.h>
 
 TEST_CASE("wex::lsp::capabilities")
 {
-  wex::lsp::capabilities cap;
+  wex::lsp::client       client(wex::lexer(""));
+  wex::lsp::capabilities cap(&client);
 
   SECTION("constructor")
   {
@@ -22,8 +25,10 @@ TEST_CASE("wex::lsp::capabilities")
     REQUIRE(cap.trigger_character().empty());
     REQUIRE(cap.log().str().contains("completion"));
     auto menu = new wex::menu();
-    REQUIRE(
-      !cap.append_menu(menu, {{wex::lsp::capabilities::CAP_DECLARATION, 10}}));
+    REQUIRE(!cap.append_menu(
+      wex::path(),
+      menu,
+      {{wex::lsp::capabilities::CAP_DECLARATION, 10}}));
   }
 
   SECTION("set")
@@ -84,7 +89,9 @@ TEST_CASE("wex::lsp::capabilities")
     REQUIRE(!cap.trigger_signature_help_characters().empty());
 
     auto menu = new wex::menu();
-    REQUIRE(
-      cap.append_menu(menu, {{wex::lsp::capabilities::CAP_DECLARATION, 10}}));
+    REQUIRE(cap.append_menu(
+      wex::path(),
+      menu,
+      {{wex::lsp::capabilities::CAP_DECLARATION, 10}}));
   }
 }

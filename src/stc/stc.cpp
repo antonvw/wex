@@ -816,6 +816,11 @@ void wex::stc::visual(bool on)
   else
   {
     m_vi->use(ex::mode_t::EX);
+
+    if (auto* client = m_frame->lsp_clients_find(path()); client != nullptr)
+    {
+      client->exclude(path());
+    }
   }
 
   config_get();
