@@ -111,6 +111,13 @@ public:
   /// Returns true if successful.
   bool implementation(const wex::path& path, const position_item& pos);
 
+  /// Requests a symbol rename.
+  /// Returns true if successful.
+  bool rename(
+    const wex::path& path,
+    const position_item& pos,
+    const std::string& new_name);
+
   /// Initializes the LSP client connection with root path.
   /// Returns true if successfully initialized.
   bool initialize(const wex::path& root_path);

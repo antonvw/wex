@@ -13,7 +13,7 @@ LSP enables integration with language servers, providing features:
 - Find references
 - Hover information
 - Jump to declaration / definition
-- Rename refactoring (not yet added)
+- Rename refactoring
 - Signature help information
 
 ### Design Principles

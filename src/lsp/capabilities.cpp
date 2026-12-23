@@ -56,7 +56,8 @@ std::vector<std::string> capabilities::m_support_info =
    "formatting",
    "hover",
    "implementation",
-   "signature-help"};
+   "signature-help",
+   "rename"};
 
 capabilities::capabilities(lsp::client* cl)
   : m_client(cl)
@@ -84,7 +85,10 @@ bool capabilities::append_menu(
         menu->append({{}});
       }
 
-      if (menu->append({{el.second, "Goto " + m_support_info[el.first]}}))
+      const std::string label = el.first == CAP_RENAME ?
+                                  "Rename" :
+                                  "Goto " + m_support_info[el.first];
+      if (menu->append({{el.second, label}}))
       {
         added = true;
       }
@@ -161,6 +165,11 @@ boost::json::object capabilities::client() const
         "implementation":
         {
           "dynamicRegistration": false
+        },
+        "rename":
+        {
+          "dynamicRegistration": false,
+          "prepareSupport": true
         },
         "inactiveRegionsCapabilities":
         {
@@ -282,6 +291,13 @@ bool capabilities::set(const boost::json::object& obj)
   if (obj.contains("referencesProvider"))
   {
     m_support.set(CAP_FIND_REFERENCES);
+  }
+
+  if (
+    const auto it = obj.if_contains("renameProvider");
+    it && (it->is_object() || (it->is_bool() && it->as_bool())))
+  {
+    m_support.set(CAP_RENAME);
   }
 
   if (auto it = obj.if_contains("signatureHelpProvider"); it && it->is_object())

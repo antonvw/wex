@@ -21,6 +21,13 @@ void set_lsp_code_actions(
   /// the code actions to set
   const code_actions_t* actions);
 
+/// Applies a workspace edit returned by a rename request.
+void set_lsp_rename(
+  /// the frame to apply edits in
+  wex::frame* frame,
+  /// the workspace edit to apply
+  const workspace_edit_item* edit);
+
 /// Sets lsp completions.
 void set_lsp_completions(
   /// the stc to set completions on

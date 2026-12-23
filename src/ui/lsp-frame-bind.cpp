@@ -109,6 +109,17 @@ void wex::frame::bind_lsp()
      {[=, this](const wxCommandEvent& event)
       {
         if (
+          auto* item = static_cast<workspace_edit_item*>(event.GetClientData());
+          item != nullptr)
+        {
+          set_lsp_rename(this, item);
+        }
+      },
+      ID_LSP_RENAME},
+
+     {[=, this](const wxCommandEvent& event)
+      {
+        if (
           auto* item = static_cast<show_message_item*>(event.GetClientData());
           item != nullptr)
         {

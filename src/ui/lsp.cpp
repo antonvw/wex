@@ -61,6 +61,37 @@ void set_lsp_code_actions(wex::frame* frame, const code_actions_t* actions)
   delete actions;
 }
 
+void set_lsp_rename(wex::frame* frame, const workspace_edit_item* edit)
+{
+  size_t edits_done{0};
+
+  for (const auto& [uri, edits] : edit->changes)
+  {
+    if (auto* stc = frame->open_file(make_path_skip_uri(uri)); stc != nullptr)
+    {
+      stc_undo undo(stc);
+      auto     sorted_edits(edits);
+
+      std::ranges::sort(
+        sorted_edits,
+        [stc](const auto& a, const auto& b)
+        {
+          return a.range.start.to_pos(stc) > b.range.start.to_pos(stc);
+        });
+
+      for (const auto& each : sorted_edits)
+      {
+        each.replace_target(stc);
+        edits_done++;
+      }
+    }
+  }
+
+  log::status("renamed") << edits_done << " occurrence(s)";
+
+  delete edit;
+}
+
 void set_lsp_completions(
   syntax::stc*         stc,
   const completions_t* completions,

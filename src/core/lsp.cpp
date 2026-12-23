@@ -111,21 +111,52 @@ int code_action_edit_change_item::replace_target(wxStyledTextCtrl* stc) const
 
 code_action_edit_item::code_action_edit_item(const boost::json::object& obj)
 {
-  for (const auto& [url, edits_value] : obj.at("changes").as_object())
+  const auto add_edits =
+    [this](const std::string& uri, const boost::json::value& edits_value)
   {
+    std::vector<code_action_edit_change_item> ones;
+
+    for (const auto& edit_value : edits_value.as_array())
     {
-      const auto&                               edits = edits_value.as_array();
-      std::vector<code_action_edit_change_item> ones;
+      ones.emplace_back(edit_value.as_object());
+    }
 
-      for (const auto& edit_value : edits)
-      {
-        const auto& edit = edit_value.as_object();
-        ones.emplace_back(edit);
-      }
+    changes[uri].append_range(ones);
+  };
 
-      changes[url] = ones;
+  if (const auto it = obj.if_contains("changes"); it && it->is_object())
+  {
+    for (const auto& [uri, edits] : it->as_object())
+    {
+      add_edits(std::string(uri.data(), uri.size()), edits);
     }
   }
+
+  if (const auto it = obj.if_contains("documentChanges"); it && it->is_array())
+  {
+    for (const auto& change : it->as_array())
+    {
+      if (
+        change.is_object() && change.as_object().contains("textDocument") &&
+        change.as_object().contains("edits"))
+      {
+        const auto& text_document =
+          change.as_object().at("textDocument").as_object();
+        if (
+          const auto uri = text_document.if_contains("uri");
+          uri && uri->is_string())
+        {
+          add_edits(uri->as_string().c_str(), change.as_object().at("edits"));
+        }
+      }
+    }
+  }
+}
+
+workspace_edit_item::workspace_edit_item(const boost::json::object& obj)
+{
+  code_action_edit_item edit(obj);
+  changes = std::move(edit.changes);
 }
 
 code_action_edit_change_item::code_action_edit_change_item(

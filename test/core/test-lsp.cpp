@@ -31,6 +31,42 @@ TEST_CASE("wex::lsp")
 
   auto* stc = new wxStyledTextCtrl(frame);
 
+  SECTION("workspace_edit_item")
+  {
+    const auto obj = string_to_json(R"(
+      {
+        "changes": {
+          "file:///project/one.cpp": [{
+            "range": {
+              "start": {"line": 1, "character": 2},
+              "end": {"line": 1, "character": 5}
+            },
+            "newText": "renamed"
+          }]
+        },
+        "documentChanges": [{
+          "textDocument": {
+            "uri": "file:///project/two.cpp",
+            "version": 1
+          },
+          "edits": [{
+            "range": {
+              "start": {"line": 3, "character": 0},
+              "end": {"line": 3, "character": 4}
+            },
+            "newText": "renamed"
+          }]
+        }]
+      })");
+
+    const wex::workspace_edit_item item(obj);
+    REQUIRE(item.changes.size() == 2);
+    REQUIRE(item.changes.at("file:///project/one.cpp").size() == 1);
+    REQUIRE(item.changes.at("file:///project/two.cpp").size() == 1);
+    REQUIRE(
+      item.changes.at("file:///project/two.cpp").front().new_text == "renamed");
+  }
+
   SECTION("code_action_item")
   {
     const std::string text = R"(

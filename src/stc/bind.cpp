@@ -29,6 +29,7 @@
 #include <wx/accel.h>
 #include <wx/msgdlg.h>
 #include <wx/numdlg.h>
+#include <wx/textdlg.h>
 #include <wx/timer.h>
 
 #include "util.h"
@@ -591,6 +592,39 @@ void wex::stc::bind_all()
         }),
       id::stc::lsp_implementation},
 
+     {lsp_action(
+        [this](auto& client)
+        {
+          const auto selected = get_selected_text();
+          const auto old_name = selected.empty() ?
+                                  get_word_at_pos(GetCurrentPos()) :
+                                  selected;
+          if (old_name.empty())
+          {
+            return;
+          }
+
+          wxTextEntryDialog dialog(
+            this,
+            _("New name:"),
+            _("Rename symbol"),
+            old_name);
+          if (dialog.ShowModal() == wxID_OK && !dialog.GetValue().empty())
+          {
+            const auto new_name = dialog.GetValue().ToStdString();
+            if (new_name == old_name)
+            {
+              return;
+            }
+
+            client.rename(
+              path(),
+              position_item(this),
+              new_name);
+          }
+        }),
+      id::stc::lsp_rename},
+
      // location intentionally maps to definition:
      {lsp_action(
         [this](auto& client)
@@ -690,7 +724,8 @@ void wex::stc::build_popup_menu(menu& menu)
 
   if (
     const auto& lnk(link().get_link_pairs(GetCurLine()));
-    !sel.empty() || (!lnk.empty() && !added_link))
+    !sel.empty() || (!lnk.empty() && !added_link) ||
+    !get_word_at_pos(GetCurrentPos()).empty())
   {
     if (
       const auto* client = m_frame->lsp_clients_find(path());
@@ -703,7 +738,8 @@ void wex::stc::build_popup_menu(menu& menu)
           client->get_capabilities().append_menu(
             path(),
             &menu,
-            {{lsp::capabilities::CAP_DEFINITION, id::stc::lsp_location}});
+            {{lsp::capabilities::CAP_DEFINITION, id::stc::lsp_location},
+             {lsp::capabilities::CAP_RENAME, id::stc::lsp_rename}});
         }
       }
       else
@@ -714,7 +750,8 @@ void wex::stc::build_popup_menu(menu& menu)
           {{lsp::capabilities::CAP_DECLARATION, id::stc::lsp_declaration},
            {lsp::capabilities::CAP_DEFINITION, id::stc::lsp_definition},
            {lsp::capabilities::CAP_FIND_REFERENCES,
-            id::stc::lsp_find_references}});
+            id::stc::lsp_find_references},
+           {lsp::capabilities::CAP_RENAME, id::stc::lsp_rename}});
       }
     }
   }
