@@ -973,7 +973,14 @@ void wex::stc::file_action(const wxCommandEvent& event)
       // window.
       path::current(path().data().parent_path());
 
-      [[fallthrough]];
+      if (!m_data.inject())
+      {
+        properties_message();
+      }
+      // Remember, no EmptyUndoBuffer here, since the
+      // lsp rename refactoring, as that as done before the FILE_LOAD,
+      // and needs to be undone.
+      break;
 
     case stc_file::FILE_LOAD_SYNC:
       EmptyUndoBuffer();

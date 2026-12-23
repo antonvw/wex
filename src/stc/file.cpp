@@ -137,6 +137,9 @@ bool wex::stc_file::do_file_load(bool synced)
         m_stc->get_frame()->statustext("PaneVCS", "PaneVCS");
       }
 
+      m_stc->EmptyUndoBuffer();
+      m_stc->use_modification_markers(true);
+
       const int action =
         m_stc->data().event().is_synced() ? FILE_LOAD_SYNC : FILE_LOAD;
       FILE_POST(action);
