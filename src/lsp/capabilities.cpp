@@ -5,6 +5,7 @@
 // Copyright: (c) 2026 Anton van Wezenbeek
 ////////////////////////////////////////////////////////////////////////////////
 
+#include <wex/core/core.h>
 #include <wex/core/log.h>
 #include <wex/lsp/capabilities.h>
 #include <wex/lsp/client.h>
@@ -56,8 +57,8 @@ std::vector<std::string> capabilities::m_support_info =
    "formatting",
    "hover",
    "implementation",
-   "signature-help",
-   "rename"};
+   "Rename",
+   "signature-help"};
 
 capabilities::capabilities(lsp::client* cl)
   : m_client(cl)
@@ -85,10 +86,11 @@ bool capabilities::append_menu(
         menu->append({{}});
       }
 
-      const std::string label = el.first == CAP_RENAME ?
-                                  "Rename" :
-                                  "Goto " + m_support_info[el.first];
-      if (menu->append({{el.second, label}}))
+      if (
+        const std::string label = el.first == CAP_RENAME ?
+                                    ellipsed(m_support_info[el.first]) :
+                                    "Goto " + m_support_info[el.first];
+        menu->append({{el.second, label}}))
       {
         added = true;
       }

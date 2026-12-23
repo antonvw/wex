@@ -169,16 +169,6 @@ struct code_action_item
     changes; ///< container with the changes
 };
 
-/// Represents a workspace edit returned by a language server.
-struct workspace_edit_item
-{
-  /// Constructor from a JSON object, as received from the language server.
-  explicit workspace_edit_item(const boost::json::object& obj);
-
-  std::map<std::string, std::vector<code_action_edit_change_item>>
-    changes; ///< container with the changes
-};
-
 /// Represents an element of a completion item.
 struct completion_item_element
 {
@@ -379,6 +369,16 @@ struct signature_help_item
 
   const int active_signature{0}; ///< the active signature
   const int active_parameter{0}; ///< the active parameter
+};
+
+/// Represents a workspace edit returned by a language server.
+struct workspace_edit_item
+{
+  /// Constructor from a JSON object, as received from the language server.
+  explicit workspace_edit_item(const boost::json::object& obj);
+
+  std::map<std::string, std::vector<code_action_edit_change_item>>
+    changes; ///< container with the changes
 };
 
 /// Convert a json value that has a key with a string value to a string.

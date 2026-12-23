@@ -351,38 +351,6 @@ bool client::implementation(const wex::path& path, const position_item& pos)
            "textDocument/implementation");
 }
 
-bool client::rename(
-  const wex::path&     path,
-  const position_item& pos,
-  const std::string&   new_name)
-{
-  if (
-    !m_initialized || m_excludes.contains(path) || new_name.empty() ||
-    !m_capabilities.support(capabilities::CAP_RENAME))
-  {
-    return false;
-  }
-
-  auto params = make_object(path, pos);
-  params["newName"] = new_name;
-
-  return m_server->write(
-    m_rpc.encode_request("textDocument/rename", params),
-    [=, this](const json_rpc_message& msg)
-    {
-      auto* edit = new workspace_edit_item(msg.result);
-
-      if (edit->changes.empty())
-      {
-        delete edit;
-        return;
-      }
-
-      queue_event(m_event_handler, path.uri(), ID_LSP_RENAME, edit);
-    },
-    response_t::EXPECT_RESPONSE);
-}
-
 bool client::initialize(const wex::path& root_path)
 {
   // JSON-RPC Protocol Implementation
@@ -521,6 +489,38 @@ bool client::on_type_formatting(
              queue_event(m_event_handler, path.uri(), ID_LSP_FORMAT, item);
            },
            response_t::EXPECT_RESPONSE);
+}
+
+bool client::rename(
+  const wex::path&     path,
+  const position_item& pos,
+  const std::string&   new_name)
+{
+  if (
+    !m_initialized || m_excludes.contains(path) || new_name.empty() ||
+    !m_capabilities.support(capabilities::CAP_RENAME))
+  {
+    return false;
+  }
+
+  auto params = make_object(path, pos);
+  params["newName"] = new_name;
+
+  return m_server->write(
+    m_rpc.encode_request("textDocument/rename", params),
+    [=, this](const json_rpc_message& msg)
+    {
+      auto* edit = new workspace_edit_item(msg.result);
+
+      if (edit->changes.empty())
+      {
+        delete edit;
+        return;
+      }
+
+      queue_event(m_event_handler, path.uri(), ID_LSP_RENAME, edit);
+    },
+    response_t::EXPECT_RESPONSE);
 }
 
 bool client::shutdown()

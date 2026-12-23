@@ -153,12 +153,6 @@ code_action_edit_item::code_action_edit_item(const boost::json::object& obj)
   }
 }
 
-workspace_edit_item::workspace_edit_item(const boost::json::object& obj)
-{
-  code_action_edit_item edit(obj);
-  changes = std::move(edit.changes);
-}
-
 code_action_edit_change_item::code_action_edit_change_item(
   const boost::json::object& obj)
   : new_text(json_to_string(obj, "newText"))
@@ -468,4 +462,11 @@ signature_information_item::signature_information_item(
 {
   set_container("parameters", obj, parameters);
 }
+
+workspace_edit_item::workspace_edit_item(const boost::json::object& obj)
+{
+  code_action_edit_item edit(obj);
+  changes = std::move(edit.changes);
+}
+
 } // namespace wex

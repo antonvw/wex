@@ -36,8 +36,8 @@ public:
     CAP_FORMATTING,      ///< formatting capability
     CAP_HOVER,           ///< hover capability
     CAP_IMPLEMENTATION,  ///< implementation capability
-    CAP_SIGNATURE_HELP,  ///< signature help capability
     CAP_RENAME,          ///< rename capability
+    CAP_SIGNATURE_HELP,  ///< signature help capability
   };
 
   /// A typedef containing capability flags.

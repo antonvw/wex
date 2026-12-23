@@ -29,7 +29,7 @@
 #include <wx/accel.h>
 #include <wx/msgdlg.h>
 #include <wx/numdlg.h>
-#include <wx/textdlg.h>
+#include <wx/persist/toplevel.h>
 #include <wx/timer.h>
 
 #include "util.h"
@@ -595,32 +595,29 @@ void wex::stc::bind_all()
      {lsp_action(
         [this](auto& client)
         {
-          const auto selected = get_selected_text();
-          const auto old_name = selected.empty() ?
-                                  get_word_at_pos(GetCurrentPos()) :
-                                  selected;
-          if (old_name.empty())
-          {
-            return;
-          }
+          const auto& selected = get_selected_text();
 
-          wxTextEntryDialog dialog(
-            this,
-            _("New name:"),
-            _("Rename symbol"),
-            old_name);
-          if (dialog.ShowModal() == wxID_OK && !dialog.GetValue().empty())
+          if (
+            const auto& old_name =
+              selected.empty() ? get_word_at_pos(GetCurrentPos()) : selected;
+            !old_name.empty())
           {
-            const auto new_name = dialog.GetValue().ToStdString();
-            if (new_name == old_name)
+            stc_entry_dialog dlg(
+              old_name,
+              _("New name:"),
+              data::window().title(_("Rename Symbol")));
+            wxPersistentRegisterAndRestore(&dlg, dlg.GetTitle());
+
+            if (
+              dlg.ShowModal() == wxID_OK && !dlg.get_stc()->get_text().empty())
             {
-              return;
+              if (
+                const auto& new_name = dlg.get_stc()->get_text();
+                new_name != old_name)
+              {
+                client.rename(path(), position_item(this), new_name);
+              }
             }
-
-            client.rename(
-              path(),
-              position_item(this),
-              new_name);
           }
         }),
       id::stc::lsp_rename},
