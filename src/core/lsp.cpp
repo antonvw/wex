@@ -378,6 +378,35 @@ boost::json::object range_item::json_object() const
   return obj;
 }
 
+std::map<int, std::string> response_error_item::error_codes = {
+  {-32700, "ParseError"},
+  {-32600, "InvalidRequest"},
+  {-32601, "MethodNotFound"},
+  {-32602, "InvalidParams"},
+  {-32603, "InternalError"},
+  {-32002, "ServerNotInitialized"},
+  {-32001, "UnknownErrorCode"},
+  {-32803, "RequestFailed"},
+  {-32802, "ServerCancelled"},
+  {-32801, "ContentModified"},
+  {-32800, "RequestCancelled"}};
+
+response_error_item::response_error_item(const boost::json::object& obj)
+  : message(json_to_string(obj, "message"))
+  , code(obj.at("code").as_int64())
+{
+}
+
+std::string response_error_item::error_code(int code)
+{
+  if (auto it = error_codes.find(code); it != error_codes.end())
+  {
+    return it->second;
+  }
+
+  return "Unknown error";
+}
+
 bool range_item::set(const boost::json::object& obj)
 {
   if (!obj.contains("range"))

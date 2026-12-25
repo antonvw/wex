@@ -91,6 +91,13 @@ void wex::frame::bind_lsp()
       },
       ID_LSP_DIAGNOSTICS},
 
+     {[=, this](const wxCommandEvent& event)
+      {
+        set_lsp_response_error(
+          static_cast<response_error_item*>(event.GetClientData()));
+      },
+      ID_LSP_RESPONSE_ERROR},
+
      {LSP_HANDLE_OPEN(on_type_formatting_item_t, set_lsp_on_type),
       ID_LSP_FORMAT},
 
@@ -100,11 +107,14 @@ void wex::frame::bind_lsp()
 
      {[=, this](const wxCommandEvent& event)
       {
-        set_lsp_inactive_regions(
-          this,
-          static_cast<inactive_regions_item*>(event.GetClientData()));
+        if (
+          auto* item = static_cast<workspace_edit_item*>(event.GetClientData());
+          item != nullptr)
+        {
+          set_lsp_rename(this, item);
+        }
       },
-      ID_LSP_INACTIVE_REGIONS},
+      ID_LSP_RENAME},
 
      {[=, this](const wxCommandEvent& event)
       {

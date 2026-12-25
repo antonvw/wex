@@ -38,7 +38,7 @@ struct json_rpc_message
   /// Method name.
   std::string method;
 
-  boost::json::object error, ///< error object
+  boost::json::object error, ///< error object, see response_error_item
     params,                  ///< request parameters
     result;                  ///< result object
 
@@ -298,6 +298,30 @@ struct parameter_information_item
   const std::string
       documentation; ///< the human-readable doc-comment of this parameter
   int label_start{0}, label_end{0}; ///< a label of type string
+};
+
+/// The error object in case a request fails.
+struct response_error_item
+{
+  /// Translate the numeric code in an error string.
+  static std::string error_code(int code);
+
+  /// Constructor from a JSON object,
+  /// as received from the language server.
+  response_error_item(const boost::json::object& obj);
+
+  /// A number indicating the error type that occurred.
+  const int code{0};
+
+  /// A string providing a short description of the error.
+  const std::string message;
+
+  /// A primitive or structured value that contains additional
+  /// information about the error. Can be omitted.
+  const std::string any;
+
+private:
+  static std::map<int, std::string> error_codes;
 };
 
 /// Represents a show or a log message item.

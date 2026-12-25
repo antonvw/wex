@@ -263,6 +263,26 @@ TEST_CASE("wex::lsp")
     REQUIRE(!item.empty());
   }
 
+  SECTION("response_error_item")
+  {
+    const std::string text = R"foo(
+    {"code":-32001,
+     "message":"invalid name: the chosen name xxxx is not a valid identifier"}
+    )foo";
+
+    const auto parsed = boost::json::parse(text);
+    auto       obj    = parsed.as_object();
+
+    wex::response_error_item item(obj);
+
+    REQUIRE(item.code == -32001);
+    REQUIRE(
+      item.message ==
+      "invalid name: the chosen name xxxx is not a valid identifier");
+    REQUIRE(
+      wex::response_error_item::error_code(-32002) == "ServerNotInitialized");
+  }
+
   SECTION("shared")
   {
     const auto obj(string_to_json("{\

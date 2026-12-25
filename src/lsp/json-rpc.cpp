@@ -205,7 +205,8 @@ bool json_rpc::handle_response_with_id(const json_rpc_message& msg)
   }
   else
   {
-    log("wex::lsp::json_rpc") << boost::json::serialize(msg.error);
+    auto* edit = new response_error_item(msg.error);
+    queue_event(m_event_handler, std::string(), ID_LSP_RESPONSE_ERROR, edit);
   }
 
   m_handlers.erase(it);
@@ -214,7 +215,7 @@ bool json_rpc::handle_response_with_id(const json_rpc_message& msg)
   {
     if (timeout->second->expired())
     {
-      log("expired") << msg.id;
+      log("json response expired") << msg.id;
     }
     else
     {
@@ -231,7 +232,7 @@ bool json_rpc::handle_response_with_id(const json_rpc_message& msg)
     {
       if (it->second->expired())
       {
-        log("json response not received within time") << it->first;
+        log("other json response expired") << it->first;
         delete it->second;
         it = m_timeouts.erase(it);
       }
@@ -244,7 +245,7 @@ bool json_rpc::handle_response_with_id(const json_rpc_message& msg)
 
   log::info("json response handled") << msg.id;
 
-  return false;
+  return true;
 }
 
 std::string json_rpc::header_part_content_field()

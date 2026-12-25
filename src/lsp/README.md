@@ -18,25 +18,37 @@ LSP enables integration with language servers, providing features:
 
 ### Design Principles
 
-1. **Integration with existing infrastructure:**
-   - Use `boost::process` for process management
-   - Leverage `boost.JSON` for JSON-RPC protocol
-   - Use existing UI components for diagnostics display
+- **Integration with existing infrastructure:**
+  - Uses `boost::process` for process management
+  - Leverage `boost.JSON` for JSON-RPC protocol
+  - Uses existing UI components for diagnostics display
 
-2. **Event-driven architecture:**
+- **Event-driven architecture:**
    - Async communication with language servers
    - wxWidgets event system for notifications
 
-3. **Extensible design:**
-   - Support multiple language servers
+- **Extensible design:**
+   - Support multiple language servers, configurable by
+     changing the wex-lexers.xml, and a Set LSP Server dialog
 
 ## Implementation
 
 **Key classes:**
-- library wex::core lsp.h offers base lsp data structs
+- library wex::core lsp.h offers the base lsp data structs
   for message types for request/response/notification
+
+- library wex::ui
+  - adds LSP menu items to invoke LSP methods from wex::lsp
+    using virtual methods
+
+  - connects the events from the wex::lsp lib to
+    implement the ui LSP changes
+
 - library wex::lsp
-  - `wex::lsp::client` - Main client managing communication
+  - client managing communication to the LSP server
+  - the received methods from wex::ui all result in writes to the server,
+    and received reads from the server are sent as events to the 
+    wex::ui
 
 ## JSON-RPC Example
 

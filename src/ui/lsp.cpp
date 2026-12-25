@@ -17,6 +17,7 @@
 #include <wex/syntax/lexers.h>
 #include <wx/infobar.h>
 #include <wx/menu.h>
+#include <wx/msgdlg.h>
 
 #include "lsp.h"
 
@@ -259,6 +260,13 @@ void set_lsp_rename(wex::frame* frame, const workspace_edit_item* edit)
   log::status("renamed") << edits_done << " occurrence(s)";
 
   delete edit;
+}
+
+void set_lsp_response_error(const response_error_item* item)
+{
+  wxMessageBox(item->message, response_error_item::error_code(item->code));
+
+  log("lsp response error") << item->message;
 }
 
 void set_lsp_show_message(wxWindow* parent, const show_message_item* item)

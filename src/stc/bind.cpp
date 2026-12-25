@@ -735,8 +735,7 @@ void wex::stc::build_popup_menu(menu& menu)
           client->get_capabilities().append_menu(
             path(),
             &menu,
-            {{lsp::capabilities::CAP_DEFINITION, id::stc::lsp_location},
-             {lsp::capabilities::CAP_RENAME, id::stc::lsp_rename}});
+            {{lsp::capabilities::CAP_DEFINITION, id::stc::lsp_location}});
         }
       }
       else
