@@ -24,8 +24,8 @@ LSP enables integration with language servers, providing features:
   - Uses existing UI components for diagnostics display
 
 - **Event-driven architecture:**
-   - Async communication with language servers
-   - wxWidgets event system for notifications
+  - Async communication with language servers
+  - wxWidgets event system for notifications
 
 - **Extensible design:**
    - Support multiple language servers, configurable by
@@ -47,7 +47,7 @@ LSP enables integration with language servers, providing features:
 - library wex::lsp
   - client managing communication to the LSP server
   - the received methods from wex::ui all result in writes to the server,
-    and received reads from the server are sent as events to the 
+    and received reads from the server are sent as events to the
     wex::ui
 
 ## JSON-RPC Example
