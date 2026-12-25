@@ -77,7 +77,11 @@ void set_lsp_on_type(
   const on_type_formatting_item_t* items);
 
 /// Sets lsp error message.
-void set_lsp_response_error(const response_error_item* item);
+void set_lsp_response_error(
+  /// the parent window
+  wxWindow* parent,
+  /// the response error item to show
+  const response_error_item* item);
 
 /// Sets lsp show message.
 void set_lsp_show_message(

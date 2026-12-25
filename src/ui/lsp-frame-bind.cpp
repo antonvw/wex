@@ -40,16 +40,7 @@
 void wex::frame::bind_lsp()
 {
   bind(this).command(
-    {{[=, this](const wxCommandEvent& event)
-      {
-        auto* item = static_cast<code_actions_t*>(event.GetClientData());
-
-        if (item != nullptr && !item->changes.empty())
-        {
-          set_lsp_code_actions(this, item);
-        }
-      },
-      ID_LSP_CODE_ACTION},
+    {{LSP_HANDLE(code_actions_t, set_lsp_code_actions), ID_LSP_CODE_ACTION},
 
      {[=, this](const wxCommandEvent& event)
       {
@@ -70,8 +61,6 @@ void wex::frame::bind_lsp()
 
      {LSP_HANDLE(location_item_t, set_lsp_location), ID_LSP_DEFINITION},
 
-     {LSP_HANDLE(location_item_t, set_lsp_location), ID_LSP_FIND_REFERENCES},
-
      {[=, this](const wxCommandEvent& event)
       {
         auto* item = static_cast<diagnostics_t*>(event.GetClientData());
@@ -91,12 +80,7 @@ void wex::frame::bind_lsp()
       },
       ID_LSP_DIAGNOSTICS},
 
-     {[=, this](const wxCommandEvent& event)
-      {
-        set_lsp_response_error(
-          static_cast<response_error_item*>(event.GetClientData()));
-      },
-      ID_LSP_RESPONSE_ERROR},
+     {LSP_HANDLE(location_item_t, set_lsp_location), ID_LSP_FIND_REFERENCES},
 
      {LSP_HANDLE_OPEN(on_type_formatting_item_t, set_lsp_on_type),
       ID_LSP_FORMAT},
@@ -105,38 +89,12 @@ void wex::frame::bind_lsp()
 
      {LSP_HANDLE(location_item_t, set_lsp_location), ID_LSP_IMPLEMENTATION},
 
-     {[=, this](const wxCommandEvent& event)
-      {
-        if (
-          auto* item = static_cast<workspace_edit_item*>(event.GetClientData());
-          item != nullptr)
-        {
-          set_lsp_rename(this, item);
-        }
-      },
-      ID_LSP_RENAME},
+     {LSP_HANDLE(workspace_edit_item, set_lsp_rename), ID_LSP_RENAME},
 
-     {[=, this](const wxCommandEvent& event)
-      {
-        if (
-          auto* item = static_cast<workspace_edit_item*>(event.GetClientData());
-          item != nullptr)
-        {
-          set_lsp_rename(this, item);
-        }
-      },
-      ID_LSP_RENAME},
+     {LSP_HANDLE(response_error_item, set_lsp_response_error),
+      ID_LSP_RESPONSE_ERROR},
 
-     {[=, this](const wxCommandEvent& event)
-      {
-        if (
-          auto* item = static_cast<show_message_item*>(event.GetClientData());
-          item != nullptr)
-        {
-          set_lsp_show_message(this, item);
-        }
-      },
-      ID_LSP_SHOW_MESSAGE},
+     {LSP_HANDLE(show_message_item, set_lsp_show_message), ID_LSP_SHOW_MESSAGE},
 
      {[=, this](const wxCommandEvent& event)
       {
@@ -144,7 +102,5 @@ void wex::frame::bind_lsp()
           get_stc(),
           static_cast<signature_help_item*>(event.GetClientData()));
       },
-      ID_LSP_SIGNATURE_HELP}
-
-    });
+      ID_LSP_SIGNATURE_HELP}});
 }

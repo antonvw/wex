@@ -262,7 +262,7 @@ void set_lsp_rename(wex::frame* frame, const workspace_edit_item* edit)
   delete edit;
 }
 
-void set_lsp_response_error(const response_error_item* item)
+void set_lsp_response_error(wxWindow* parent, const response_error_item* item)
 {
   wxMessageBox(item->message, response_error_item::error_code(item->code));
 
