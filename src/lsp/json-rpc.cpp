@@ -205,8 +205,11 @@ bool json_rpc::handle_response_with_id(const json_rpc_message& msg)
   }
   else
   {
-    auto* edit = new response_error_item(msg.error);
-    queue_event(m_event_handler, std::string(), ID_LSP_RESPONSE_ERROR, edit);
+    queue_event(
+      m_event_handler,
+      std::string(),
+      ID_LSP_RESPONSE_ERROR,
+      new response_error_item(msg.error));
   }
 
   m_handlers.erase(it);
