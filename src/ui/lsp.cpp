@@ -230,7 +230,7 @@ void set_lsp_on_type(
 }
 
 // see also set_lsp_code_actions, that uses a reverse view,
-// perhaps combine these at some time
+// perhaps combine these some time
 void set_lsp_rename(wex::frame* frame, const workspace_edit_item* edit)
 {
   size_t edits_done{0};

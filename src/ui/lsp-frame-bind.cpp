@@ -5,7 +5,6 @@
 // Copyright: (c) 2026 Anton van Wezenbeek
 ////////////////////////////////////////////////////////////////////////////////
 
-#include <wex/core/core.h>
 #include <wex/factory/bind.h>
 #include <wex/ui/defs.h>
 

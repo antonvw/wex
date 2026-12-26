@@ -28,8 +28,8 @@ LSP enables integration with language servers, providing features:
   - wxWidgets event system for notifications
 
 - **Extensible design:**
-   - Support multiple language servers, configurable by
-     changing the wex-lexers.xml, and a Set LSP Server dialog
+  - Support multiple language servers, configurable by
+    changing the wex-lexers.xml, and a Set LSP Server dialog
 
 ## Implementation
 
