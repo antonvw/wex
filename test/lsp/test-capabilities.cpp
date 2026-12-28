@@ -20,6 +20,7 @@ TEST_CASE("wex::lsp::capabilities")
   {
     REQUIRE(!cap.support(wex::lsp::capabilities::CAP_COMPLETION));
     REQUIRE(!cap.support(wex::lsp::capabilities::CAP_FIND_REFERENCES));
+    REQUIRE(!cap.support(wex::lsp::capabilities::CAP_RENAME));
     REQUIRE(cap.trigger_completion_characters().empty());
     REQUIRE(cap.trigger_signature_help_characters().empty());
     REQUIRE(cap.trigger_character().empty());
@@ -85,6 +86,14 @@ TEST_CASE("wex::lsp::capabilities")
     REQUIRE(cap.support(wex::lsp::capabilities::CAP_HOVER));
     REQUIRE(cap.support(wex::lsp::capabilities::CAP_IMPLEMENTATION));
     REQUIRE(cap.support(wex::lsp::capabilities::CAP_SIGNATURE_HELP));
+    REQUIRE(cap.support(wex::lsp::capabilities::CAP_RENAME));
+
+    const auto rename = cap.client()
+                          .at("textDocument")
+                          .as_object()
+                          .at("rename")
+                          .as_object();
+    REQUIRE(rename.at("prepareSupport").as_bool());
 
     REQUIRE(!cap.trigger_signature_help_characters().empty());
 
@@ -93,5 +102,9 @@ TEST_CASE("wex::lsp::capabilities")
       wex::path(),
       menu,
       {{wex::lsp::capabilities::CAP_DECLARATION, 10}}));
+
+    const auto no_rename = boost::json::parse(R"({"renameProvider": false})");
+    REQUIRE(!cap.set(no_rename.as_object()));
+    REQUIRE(!cap.support(wex::lsp::capabilities::CAP_RENAME));
   }
 }

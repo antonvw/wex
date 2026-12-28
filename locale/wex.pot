@@ -637,6 +637,12 @@ msgstr ""
 msgid "vcs.Flags"
 msgstr ""
 
+msgid "New name:"
+msgstr ""
+
+msgid "Rename symbol"
+msgstr ""
+
 msgid "vcs.Base folder"
 msgstr ""
 

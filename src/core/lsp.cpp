@@ -111,19 +111,44 @@ int code_action_edit_change_item::replace_target(wxStyledTextCtrl* stc) const
 
 code_action_edit_item::code_action_edit_item(const boost::json::object& obj)
 {
-  for (const auto& [url, edits_value] : obj.at("changes").as_object())
+  const auto add_edits =
+    [this](const std::string& uri, const boost::json::value& edits_value)
   {
+    std::vector<code_action_edit_change_item> ones;
+
+    for (const auto& edit_value : edits_value.as_array())
     {
-      const auto&                               edits = edits_value.as_array();
-      std::vector<code_action_edit_change_item> ones;
+      ones.emplace_back(edit_value.as_object());
+    }
 
-      for (const auto& edit_value : edits)
+    changes[uri].append_range(ones);
+  };
+
+  if (const auto it = obj.if_contains("changes"); it && it->is_object())
+  {
+    for (const auto& [uri, edits] : it->as_object())
+    {
+      add_edits(std::string(uri.data(), uri.size()), edits);
+    }
+  }
+
+  if (const auto it = obj.if_contains("documentChanges"); it && it->is_array())
+  {
+    for (const auto& change : it->as_array())
+    {
+      if (
+        change.is_object() && change.as_object().contains("textDocument") &&
+        change.as_object().contains("edits"))
       {
-        const auto& edit = edit_value.as_object();
-        ones.emplace_back(edit);
+        const auto& text_document =
+          change.as_object().at("textDocument").as_object();
+        if (
+          const auto uri = text_document.if_contains("uri");
+          uri && uri->is_string())
+        {
+          add_edits(uri->as_string().c_str(), change.as_object().at("edits"));
+        }
       }
-
-      changes[url] = ones;
     }
   }
 }
@@ -353,6 +378,35 @@ boost::json::object range_item::json_object() const
   return obj;
 }
 
+std::map<int, std::string> response_error_item::error_codes = {
+  {-32700, "ParseError"},
+  {-32600, "InvalidRequest"},
+  {-32601, "MethodNotFound"},
+  {-32602, "InvalidParams"},
+  {-32603, "InternalError"},
+  {-32002, "ServerNotInitialized"},
+  {-32001, "UnknownErrorCode"},
+  {-32803, "RequestFailed"},
+  {-32802, "ServerCancelled"},
+  {-32801, "ContentModified"},
+  {-32800, "RequestCancelled"}};
+
+response_error_item::response_error_item(const boost::json::object& obj)
+  : message(json_to_string(obj, "message"))
+  , code(obj.at("code").as_int64())
+{
+}
+
+std::string response_error_item::error_code(int code)
+{
+  if (auto it = error_codes.find(code); it != error_codes.end())
+  {
+    return it->second;
+  }
+
+  return "Unknown error";
+}
+
 bool range_item::set(const boost::json::object& obj)
 {
   if (!obj.contains("range"))
@@ -437,4 +491,11 @@ signature_information_item::signature_information_item(
 {
   set_container("parameters", obj, parameters);
 }
+
+workspace_edit_item::workspace_edit_item(const boost::json::object& obj)
+{
+  code_action_edit_item edit(obj);
+  changes = std::move(edit.changes);
+}
+
 } // namespace wex

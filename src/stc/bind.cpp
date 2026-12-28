@@ -29,6 +29,7 @@
 #include <wx/accel.h>
 #include <wx/msgdlg.h>
 #include <wx/numdlg.h>
+#include <wx/persist/toplevel.h>
 #include <wx/timer.h>
 
 #include "util.h"
@@ -591,6 +592,36 @@ void wex::stc::bind_all()
         }),
       id::stc::lsp_implementation},
 
+     {lsp_action(
+        [this](auto& client)
+        {
+          const auto& selected = get_selected_text();
+
+          if (
+            const auto& old_name =
+              selected.empty() ? get_word_at_pos(GetCurrentPos()) : selected;
+            !old_name.empty())
+          {
+            stc_entry_dialog dlg(
+              old_name,
+              _("New name:"),
+              data::window().title(_("Rename Symbol")));
+            wxPersistentRegisterAndRestore(&dlg, dlg.GetTitle());
+
+            if (
+              dlg.ShowModal() == wxID_OK && !dlg.get_stc()->get_text().empty())
+            {
+              if (
+                const auto& new_name = dlg.get_stc()->get_text();
+                new_name != old_name)
+              {
+                client.rename(path(), position_item(this), new_name);
+              }
+            }
+          }
+        }),
+      id::stc::lsp_rename},
+
      // location intentionally maps to definition:
      {lsp_action(
         [this](auto& client)
@@ -690,7 +721,8 @@ void wex::stc::build_popup_menu(menu& menu)
 
   if (
     const auto& lnk(link().get_link_pairs(GetCurLine()));
-    !sel.empty() || (!lnk.empty() && !added_link))
+    !sel.empty() || (!lnk.empty() && !added_link) ||
+    !get_word_at_pos(GetCurrentPos()).empty())
   {
     if (
       const auto* client = m_frame->lsp_clients_find(path());
@@ -714,7 +746,8 @@ void wex::stc::build_popup_menu(menu& menu)
           {{lsp::capabilities::CAP_DECLARATION, id::stc::lsp_declaration},
            {lsp::capabilities::CAP_DEFINITION, id::stc::lsp_definition},
            {lsp::capabilities::CAP_FIND_REFERENCES,
-            id::stc::lsp_find_references}});
+            id::stc::lsp_find_references},
+           {lsp::capabilities::CAP_RENAME, id::stc::lsp_rename}});
       }
     }
   }
@@ -939,7 +972,14 @@ void wex::stc::file_action(const wxCommandEvent& event)
       // window.
       path::current(path().data().parent_path());
 
-      [[fallthrough]];
+      if (!m_data.inject())
+      {
+        properties_message();
+      }
+      // Remember, no EmptyUndoBuffer here, since the
+      // lsp rename refactoring, as that as done before the FILE_LOAD,
+      // and needs to be undone.
+      break;
 
     case stc_file::FILE_LOAD_SYNC:
       EmptyUndoBuffer();

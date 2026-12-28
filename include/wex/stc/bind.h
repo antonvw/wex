@@ -32,6 +32,7 @@ enum stc
   lsp_find_references,
   lsp_implementation,
   lsp_location,
+  lsp_rename,
   lsp_quick_fix,
   lsp_quick_fix_all,
   //

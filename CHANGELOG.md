@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - find references
   - grey out not-processed code
   - quick fixes using code action
+  - rename refactoring
   - signature-help
 - prevent pinned pages to be closed using Close All or Close Others
 - use persistent dialogs

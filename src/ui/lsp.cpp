@@ -17,6 +17,7 @@
 #include <wex/syntax/lexers.h>
 #include <wx/infobar.h>
 #include <wx/menu.h>
+#include <wx/msgdlg.h>
 
 #include "lsp.h"
 
@@ -226,6 +227,46 @@ void set_lsp_on_type(
 
   stc->SetCurrentPos(caret + caret_delta);
   stc->SelectNone();
+}
+
+// see also set_lsp_code_actions, that uses a reverse view,
+// perhaps combine these some time
+void set_lsp_rename(wex::frame* frame, const workspace_edit_item* edit)
+{
+  size_t edits_done{0};
+
+  for (const auto& [uri, edits] : edit->changes)
+  {
+    if (auto* stc = frame->open_file(make_path_skip_uri(uri)); stc != nullptr)
+    {
+      stc_undo undo(stc);
+      auto     sorted_edits(edits);
+
+      std::ranges::sort(
+        sorted_edits,
+        [stc](const auto& a, const auto& b)
+        {
+          return a.range.start.to_pos(stc) > b.range.start.to_pos(stc);
+        });
+
+      for (const auto& each : sorted_edits)
+      {
+        each.replace_target(stc);
+        edits_done++;
+      }
+    }
+  }
+
+  log::status("renamed") << edits_done << " occurrence(s)";
+
+  delete edit;
+}
+
+void set_lsp_response_error(wxWindow* parent, const response_error_item* item)
+{
+  wxMessageBox(item->message, response_error_item::error_code(item->code));
+
+  log("lsp response error") << item->message;
 }
 
 void set_lsp_show_message(wxWindow* parent, const show_message_item* item)

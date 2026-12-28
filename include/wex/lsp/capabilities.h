@@ -36,17 +36,19 @@ public:
     CAP_FORMATTING,      ///< formatting capability
     CAP_HOVER,           ///< hover capability
     CAP_IMPLEMENTATION,  ///< implementation capability
+    CAP_RENAME,          ///< rename capability
     CAP_SIGNATURE_HELP,  ///< signature help capability
   };
 
   /// A typedef containing capability flags.
-  using capabilities_t = std::bitset<8>;
+  using capabilities_t = std::bitset<9>;
 
   /// Constructor, specify the client.
   capabilities(lsp::client* cl);
 
   /// Appends a menu entries, depending on capability for it.
-  /// The menu text is derived from the support info, with Goto prefixed.
+  /// The menu text is derived from the support info, with Goto prefixed
+  /// except for rename.
   /// Returns true if entry was appended.
   bool append_menu(
     /// path for which menu will be appended

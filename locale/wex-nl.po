@@ -1239,3 +1239,9 @@ msgstr "VCS map selecteren"
 
 msgid "vcs.Flags"
 msgstr "vcs.Vlaggen"
+
+msgid "New name:"
+msgstr "Nieuwe naam:"
+
+msgid "Rename symbol"
+msgstr "Symbool hernoemen"

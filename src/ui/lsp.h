@@ -21,6 +21,13 @@ void set_lsp_code_actions(
   /// the code actions to set
   const code_actions_t* actions);
 
+/// Applies a workspace edit returned by a rename request.
+void set_lsp_rename(
+  /// the frame to apply edits in
+  wex::frame* frame,
+  /// the workspace edit to apply
+  const workspace_edit_item* edit);
+
 /// Sets lsp completions.
 void set_lsp_completions(
   /// the stc to set completions on
@@ -68,6 +75,13 @@ void set_lsp_on_type(
   syntax::stc* stc,
   /// the on type formatting items to set
   const on_type_formatting_item_t* items);
+
+/// Sets lsp error message.
+void set_lsp_response_error(
+  /// the parent window
+  wxWindow* parent,
+  /// the response error item to show
+  const response_error_item* item);
 
 /// Sets lsp show message.
 void set_lsp_show_message(

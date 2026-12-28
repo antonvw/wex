@@ -5,6 +5,7 @@
 // Copyright: (c) 2026 Anton van Wezenbeek
 ////////////////////////////////////////////////////////////////////////////////
 
+#include <wex/core/core.h>
 #include <wex/core/log.h>
 #include <wex/lsp/capabilities.h>
 #include <wex/lsp/client.h>
@@ -56,6 +57,7 @@ std::vector<std::string> capabilities::m_support_info =
    "formatting",
    "hover",
    "implementation",
+   "Rename",
    "signature-help"};
 
 capabilities::capabilities(lsp::client* cl)
@@ -84,7 +86,11 @@ bool capabilities::append_menu(
         menu->append({{}});
       }
 
-      if (menu->append({{el.second, "Goto " + m_support_info[el.first]}}))
+      if (
+        const std::string label = el.first == CAP_RENAME ?
+                                    ellipsed(m_support_info[el.first]) :
+                                    "Goto " + m_support_info[el.first];
+        menu->append({{el.second, label}}))
       {
         added = true;
       }
@@ -161,6 +167,11 @@ boost::json::object capabilities::client() const
         "implementation":
         {
           "dynamicRegistration": false
+        },
+        "rename":
+        {
+          "dynamicRegistration": false,
+          "prepareSupport": true
         },
         "inactiveRegionsCapabilities":
         {
@@ -282,6 +293,13 @@ bool capabilities::set(const boost::json::object& obj)
   if (obj.contains("referencesProvider"))
   {
     m_support.set(CAP_FIND_REFERENCES);
+  }
+
+  if (
+    const auto it = obj.if_contains("renameProvider");
+    it && (it->is_object() || (it->is_bool() && it->as_bool())))
+  {
+    m_support.set(CAP_RENAME);
   }
 
   if (auto it = obj.if_contains("signatureHelpProvider"); it && it->is_object())

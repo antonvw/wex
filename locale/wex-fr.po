@@ -1252,3 +1252,9 @@ msgstr "Sélectionnez le dossier VCS"
 
 msgid "vcs.Flags"
 msgstr "vcs.drapeaux"
+
+msgid "New name:"
+msgstr "Nouveau nom :"
+
+msgid "Rename symbol"
+msgstr "Renommer le symbole"

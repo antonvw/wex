@@ -115,8 +115,7 @@ TEST_CASE("wex::lsp::json_rpc")
     wex::json_rpc_message msg;
     msg.id = 1;
 
-    rpc.handle_response(msg);
-
+    REQUIRE(rpc.handle_response(msg));
     REQUIRE(handled);
     REQUIRE(received_msg.id == 1);
   }
